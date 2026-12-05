@@ -6,7 +6,11 @@ argument-hint: "[archivo] | aprender <original> <corregido>"
 
 # Estilo de documentos
 
-Fuente de verdad: `docs/estilo-de-documentos.md` (idéntico en los cinco repositorios; secciones 1 a 8 más la **sección 9, reglas aprendidas**). Se lee completo, sección 9 incluida, **antes de escribir o editar cualquier documento**.
+Fuente de verdad: `docs/estilo-de-documentos.md` (idéntico en los cinco repositorios; secciones 1 a 8, la **sección 9, plantilla de Word**, y la **sección 10, reglas aprendidas**). Se lee completo, secciones 9 y 10 incluidas, **antes de escribir o editar cualquier documento**.
+
+## Plantilla de Word
+
+Un documento de Word **nuevo** se genera con `docs/plantillas/plantilla_word.py` y `plantilla-documento.docx` (sección 9; ejemplo en `docs/plantillas/ejemplo_documento.py`). Un documento existente se edita conservando su formato. Presentaciones: skill `armar-presentacion`.
 
 ## Modo 1: aplicar el estilo
 
@@ -23,7 +27,7 @@ Se activa cuando el usuario envía un documento ya corregido por él (con su ori
 1. **Obtener el par antes/después.** Dos archivos; o un `.docx` con control de cambios (leer `w:ins` y `w:del` del XML); o `git diff`/`git log -p` del archivo. Si sólo hay el corregido, pedir el original o comparar con la última versión del repositorio.
 2. **Extraer los cambios** y clasificarlos: registro y redacción, terminología, estructura y títulos, formato, contenido retirado o reducido, ortografía. Descartar los cambios **técnicos** (cifras, datos, fórmulas): no son estilo.
 3. **Inferir reglas.** Para cada patrón claro (se repite, o es evidentemente intencional): regla en una línea, en el formato de las secciones existentes, con un ejemplo **antes → después** tomado del documento. Si un cambio es ambiguo o contradice una regla vigente, preguntar en lugar de adivinar. No sobregeneralizar a partir de una sola aparición.
-4. **Registrar** en la sección **«9. Reglas aprendidas de las correcciones del autor»** de `docs/estilo-de-documentos.md` (crearla antes de «Relación con las reglas de cada proyecto» si no existe), con fecha de `date` y el nombre del documento de origen. Una regla que contradice una de 1 a 7 se anota como excepción explícita; no se borra la anterior sin decisión del usuario.
+4. **Registrar** en la sección **«10. Reglas aprendidas de las correcciones del autor»** de `docs/estilo-de-documentos.md` (crearla antes de «Relación con las reglas de cada proyecto» si no existe), con fecha de `date` y el nombre del documento de origen. Una regla que contradice una de 1 a 9 se anota como excepción explícita; no se borra la anterior sin decisión del usuario.
 5. **Propagar** a los cinco repositorios con `sincronizar-estilo`.
 6. **Informar** al usuario las reglas incorporadas, con su ejemplo, y las dudas que quedaron.
 7. Aplicar las reglas nuevas al documento de origen si aún tiene casos sin corregir.

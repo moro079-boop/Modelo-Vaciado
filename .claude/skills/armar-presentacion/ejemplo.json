@@ -1,0 +1,14 @@
+{"titulo":"Fenix: modelo térmico del revestimiento de ollas","autor":"Equipo T&P Refractarios","fecha":"Diciembre 2026","densidad":"media",
+ "diapositivas":[
+  {"tipo":"portada","subtitulo":"Resultados y estado del proyecto","notas":"Presentar el objetivo."},
+  {"tipo":"agenda","items":["Problema","Modelo","Resultados","Siguientes pasos"]},
+  {"tipo":"seccion","titulo":"El problema"},
+  {"tipo":"texto_grafico","titulo":"Tiempo de precalentamiento por planta","subtitulo":"Mediana por condición segura","puntos":["Guerrero llega en **1 h 44 min**","El criterio depende de la planta",["Calibrado con la caída del acero"]],"grafico":{"tipo":"barras","categorias":["Guerrero","Largos Norte","Pesquería","Puebla"],"series":{"Tiempo [h]":[1.7,2.4,3.1,2.2]},"eje_y":"Horas"}},
+  {"tipo":"texto_imagen","titulo":"Evolución de la cara caliente","subtitulo":"Precalentador a 1 250 °C","puntos":["Subida rápida los primeros 20 min","Se estabiliza cerca de la consigna"],"imagen":"fig.png"},
+  {"tipo":"tarjetas","titulo":"Tres líneas de trabajo","items":[["Modelo","Conducción 1-D con volúmenes finitos."],["Datos","Planos y mediciones de planta."],["Interfaz","Ventana Qt con ciclo de etapas."]]},
+  {"tipo":"indicadores","titulo":"Cifras clave","items":[["13 h","ciclo de referencia calculado en menos de 1 s"],["0.39 K","diferencia entre esquemas"],["9 212","escenarios en la base"],["4","plantas calibradas"]],"nota":"Valores del documento de integración v0.95."},
+  {"tipo":"tabla","titulo":"Criterio por planta","encabezados":["Planta","Criterio","Estado"],"filas":[["Guerrero","20 % ≥ 1 000 °C","Calibrado"],["Puebla","20 % ≥ 1 000 °C","Calibrado"]],"anchos":[3,4,3]},
+  {"tipo":"figura","titulo":"Curva de calentamiento","imagen":"fig.png","pie":"Figura 1. Calentamiento de la cara caliente."},
+  {"tipo":"enunciado","texto":"La potencia real del precalentador es el dato que más falta"},
+  {"tipo":"cierre","contacto":"equipo@ejemplo.com"}
+ ]}

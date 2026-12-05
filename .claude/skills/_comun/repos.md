@@ -52,14 +52,14 @@ rama sin permiso.
 - **Ruta:** `/home/user/Modelo-1D-TT`. Bitácora: `docs/bitacora-fenix.md` (índice de versiones y entradas), más el `diseno.md` de la vía y el `CLAUDE.md`.
 - **Versión en curso:** vía C `proyectos/Fenix/Fenix v1.1/`; vía S `proyectos/Site/Fenix Site v0.1/`. Versión en `modelo_termico/__init__.py` (`NOMBRE`, `VIA`, `__version__`); carpeta y nombre mostrado deben coincidir.
 - **Pruebas:** `verificacion/prueba_*.py` dentro de la carpeta de la versión en curso (`python verificacion/prueba_capas_v11.py`, etc.); arnés: `python3 plantillas/arnes_equivalencia.py`. Sin CI.
-- **Ejecutable:** `empaquetado/construir.py` dentro de la carpeta de la versión (`dist/Fenix/`, `dist/Fenix-Qt/`). No hay flujo de Windows en GitHub.
+- **Ejecutable:** `empaquetado/construir.py` dentro de la carpeta de la versión (`dist/Fenix/`, `dist/Fenix-Qt/`). Windows: flujo `.github/workflows/ejecutable-windows.yml` (`workflow_dispatch`, entradas `carpeta` e `interfaz`: ambas|ctk|qt; artefacto `Fenix-<versión>-windows-<interfaz>`). Disponible para lanzar cuando está en la rama por defecto.
 - **Sólo lectura:** las versiones archivadas, `proyectos/Archivo/`, `terceros/` (si algo de CustomTkinter falla, se arregla en `modelo_termico/controles.py`).
 - **Generados:** documentos Word por `docs/word/fuente/*.py` y `estudios/*/`.
 - **Regla de Defender:** un `.exe` recién construido puede no abrir en el equipo de planta (`docs/ejecutable-bloqueado-por-defender.md`).
 
 ## Reglas comunes
 
-- Todo documento sigue `docs/estilo-de-documentos.md` (sección 9 incluida) y se entrega con la lista de la sección 8.
+- Todo documento sigue `docs/estilo-de-documentos.md` (secciones 9 y 10 incluidas; Word nuevo con `docs/plantillas/`) y se entrega con la lista de la sección 8.
 - No se incluyen cachés, credenciales, entornos ni reportes generados en commits (en LWD-EAF y Modelo-Vaciado las figuras de `docs/figuras/` sí se versionan).
 - Las decisiones abiertas son del usuario; no se cierran por iniciativa propia. No se cambian versiones ni visibilidad sin que se pida.
 - Pie de commit y PR: el que indique el recordatorio de atribución de la sesión.

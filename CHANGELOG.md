@@ -12,6 +12,8 @@ Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidenci
 - Impacto numérico: ninguno. Sin cambios de código ni de versión.
 - Pendientes: probar cada skill en su primer uso y corregir lo que falle; definir la sección 9 del estilo con el primer documento corregido por el autor.
 
+- Ampliación: Plantilla de Word (`docs/plantillas/`), secciones 9 y 10 del estilo y skill `armar-presentacion` (plantilla de presentaciones).
+
 ## 2026-11-24
 
 ### MV-005: El programa pasa a llamarse TapFlow

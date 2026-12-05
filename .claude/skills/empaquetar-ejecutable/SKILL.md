@@ -18,7 +18,7 @@ Mapa de proyectos, flujos y artefactos: `.claude/skills/_comun/repos.md`.
 
 ## Ruta A: Windows desde la CI (la que sirve para planta)
 
-Aplica a LWD-EAF, Modelo-Vaciado, Ladle-Wear-Diagnosis- y SGW.
+Aplica a LWD-EAF, Modelo-Vaciado, Ladle-Wear-Diagnosis-, SGW y Modelo-1D-TT (Fenix).
 
 1. La rama con el código que se quiere empaquetar debe estar **empujada**. Comprobar el flujo: `gh api repos/moro079-boop/<repo>/actions/workflows`.
 2. Buscar una ejecución existente de ese commit: `gh api -X GET repos/moro079-boop/<repo>/actions/runs -f head_sha=<sha>`. Si ya hay una terminada con artefacto, usarla (evita reconstruir).
@@ -27,6 +27,8 @@ Aplica a LWD-EAF, Modelo-Vaciado, Ladle-Wear-Diagnosis- y SGW.
    ```bash
    gh api -X POST repos/moro079-boop/<repo>/actions/workflows/<archivo.yml>/dispatches -f ref=<rama>
    ```
+
+   Fenix (Modelo-1D-TT), versión que pida el usuario: `gh api -X POST repos/moro079-boop/Modelo-1D-TT/actions/workflows/ejecutable-windows.yml/dispatches -f ref=<rama> -f 'inputs[carpeta]=proyectos/Fenix/Fenix v1.1' -f 'inputs[interfaz]=qt'`; la carpeta es la de la versión pedida (comprobar que existe) y el artefacto lleva la versión en el nombre.
 
    (LWD admite entradas `pruebas` y `comprobar`: preguntar si se omiten para ahorrar tiempo.) No esperar con `sleep` ni sondeos: programar un aviso con `send_later` (unos 10 minutos) y terminar el turno.
 4. Con la ejecución terminada en verde: listar artefactos (`gh api repos/…/actions/runs/<id>/artifacts`), descargar el ZIP:
@@ -41,7 +43,7 @@ Aplica a LWD-EAF, Modelo-Vaciado, Ladle-Wear-Diagnosis- y SGW.
 
 ## Ruta B: construir en esta sesión (Linux)
 
-Sólo si el usuario lo acepta sabiendo que no es de Windows, o para Modelo-1D-TT (no tiene flujo de Windows en GitHub; crear uno es decisión del usuario). Entrar en la carpeta indicada, instalar dependencias, `python empaquetado/construir.py [...]`, ejecutar la autocomprobación (`--comprobar`/`--probar-ventana`), comprimir `dist/…` y entregarlo con `SendUserFile`, etiquetado «Linux».
+Sólo si el usuario lo acepta sabiendo que no es de Windows. Entrar en la carpeta indicada, instalar dependencias, `python empaquetado/construir.py [...]`, ejecutar la autocomprobación (`--comprobar`/`--probar-ventana`), comprimir `dist/…` y entregarlo con `SendUserFile`, etiquetado «Linux».
 
 ## Cierre
 
