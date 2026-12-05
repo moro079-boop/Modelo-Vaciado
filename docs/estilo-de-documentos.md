@@ -85,6 +85,43 @@ Con cada documento se devuelve:
    - los puntos técnicos dudosos que se dejaron sin tocar;
    - las referencias cruzadas que se renumeraron.
 
+## 9. Plantilla de los documentos de Word
+
+Todo documento de Word nuevo se genera con la plantilla `docs/plantillas/plantilla-documento.docx` y su módulo
+`docs/plantillas/plantilla_word.py` (derivados del documento de integración de Fenix v0.95). Un documento existente se
+edita conservando su formato, que debe coincidir con esta plantilla. Las presentaciones se arman con la skill
+`armar-presentacion` y su plantilla corporativa.
+
+- **Hoja:** A4 vertical; márgenes de 2.0 cm (izquierda), 1.5 cm (derecha), 2.25 cm (superior) y 1.5 cm (inferior).
+- **Cabecera y pie:** logotipo a la izquierda y «Mes Año / Área» a la derecha; número de página en el pie.
+- **Portada:** título en estilo Título 1 (Arial 16 pt, rojo), línea «Versión …», tabla de datos (etiqueta en gris
+  oscuro y negrita, valor en gris claro) y apartado «Resumen» (Título 2).
+- **Contenido:** índice automático de los niveles 1 y 2, en página propia.
+- **Títulos:** el nivel 1 se escribe «N.» seguido de tabulador y el título, en página nueva (Arial 16 pt, rojo); el
+  nivel 2, «N.M Título» (Georgia 12 pt, negrita). La numeración se escribe en el texto.
+- **Cuerpo:** Georgia 11 pt, interlineado mínimo de 14 pt y 12 pt de espacio posterior; viñetas con el estilo
+  «Párrafo de lista»; negrita para los términos que se definen o se destacan.
+- **Tablas:** ancho de 17.5 cm, sin borde exterior, celdas con borde blanco, encabezado gris (D9D9D9) en negrita,
+  celdas gris claro (F2F2F2), primera columna en negrita, texto de 9 pt (estilo «Tabla»), filas que no se parten y
+  encabezado repetido. El título va arriba: «Tabla N.» en negrita, descripción y punto final.
+- **Figuras:** centradas, de hasta 17.5 cm de ancho; el pie va debajo, en estilo «Pie de figura» (cursiva, gris,
+  9 pt, centrado), con «Figura N.» en negrita.
+- **Ecuaciones:** objetos de ecuación de Word, centradas y numeradas entre paréntesis a la derecha; en el texto se
+  citan como «ec. (N)».
+- **Referencias:** última sección, una entrada por párrafo con sangría francesa.
+- **Metadatos:** sólo el autor del documento. No se copian etiquetas de sensibilidad ni identificadores de otros
+  documentos.
+- **Entrega:** con el documento se devuelve la lista de la sección 8; los campos (índice, referencias cruzadas) se
+  actualizan en Word con «Actualizar campo».
+
+## 10. Reglas aprendidas de las correcciones del autor
+
+Reglas agregadas a partir de documentos que el autor corrigió a mano (skill `estilo-documentos`, modo «aprender»).
+Cada regla lleva un ejemplo y el documento de origen. Si una regla contradice las secciones 1 a 9, se anota como
+excepción explícita.
+
+Todavía no hay reglas registradas.
+
 ## Relación con las reglas de cada proyecto
 
 Las bitácoras y registros de cambios (`BITACORA.md`, `CHANGELOG.md`, `docs/pendientes.md`,

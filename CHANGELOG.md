@@ -2,6 +2,18 @@
 
 Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidencia y pendientes. La entrada más reciente va arriba.
 
+## 2026-12-05
+
+### MV-006: Skills compartidos de trabajo (`.claude/skills/`)
+
+- Motivo: pedido del usuario del 2026-12-05, para acelerar las tareas que se repiten en los cinco proyectos.
+- Resultado: diez skills en `.claude/skills/`, idénticos en los cinco repositorios y con un mapa común (`_comun/repos.md`): `revisar-ramas`, `cerrar-sesion`, `estilo-documentos` (incluye aprender de los documentos que corrige el autor), `sincronizar-estilo`, `nueva-version`, `ejecutar-verificacion`, `auditar-procedencia`, `regenerar-figuras`, `empaquetar-ejecutable` y `resumen-del-dia`. `revisar-ramas` propone y renombra a `archivo/…` con confirmación; no borra ni fusiona.
+- Evidencia: `revisar-ramas/analizar.sh` se ejecutó contra los cinco repositorios y leyó ramas y PR. El resto de los skills no se ha usado todavía en una sesión real; el renombrado de ramas por API y la descarga de artefactos de la CI no se han probado.
+- Impacto numérico: ninguno. Sin cambios de código ni de versión.
+- Pendientes: probar cada skill en su primer uso y corregir lo que falle; definir la sección 9 del estilo con el primer documento corregido por el autor.
+
+- Ampliación: Plantilla de Word (`docs/plantillas/`), secciones 9 y 10 del estilo y skill `armar-presentacion` (plantilla de presentaciones).
+
 ## 2026-11-24
 
 ### MV-005: El programa pasa a llamarse TapFlow
