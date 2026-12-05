@@ -28,7 +28,6 @@ sobre el índice) para llenar títulos y páginas. LibreOffice no lo llena al co
 """
 from __future__ import annotations
 
-import copy
 import re
 from pathlib import Path
 
