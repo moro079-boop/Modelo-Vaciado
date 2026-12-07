@@ -22,6 +22,8 @@ python -m pytest verificacion -q -p no:cacheprovider
 45 passed
 ```
 
+- **Documento de integración:** `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx` (MV-007), generado con la plantilla de Word; falta abrirlo en Word y actualizar campos.
+
 ## Lo siguiente
 
 1. Abrir la ventana y el ejecutable en un escritorio de Windows (artefacto de la CI) y revisar el escalado a 125–200 %.

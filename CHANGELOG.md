@@ -2,6 +2,22 @@
 
 Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidencia y pendientes. La entrada más reciente va arriba.
 
+## 2026-12-07
+
+### MV-007: Documento de integración de TapFlow 0.2
+
+- Motivo: el documento de integración del repositorio (versión 0.1, escrita en LWD-EAF) describía el modelo 0.1.0-preliminar y
+  las tres etapas; hacía falta uno que describa TapFlow 0.2.0-preliminar con la plantilla de Word y el estilo del repositorio.
+- Resultado: `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx`, generado por
+  `generador/generar_documento.py`; sustituye al documento 0.1 y a su generador de Node. Cifras de las tablas tomadas de
+  `python vaciado.py --tiempo` y `--consola` sobre `ejemplos/`.
+- Impacto numérico: ninguno. Sin cambios de código ni de versión.
+- Verificación (Linux, Python 3.13): `python -m pytest verificacion -q -p no:cacheprovider`: 41 passed, 4 failed; los cuatro
+  fallos son de la ventana de Qt (falta `libEGL.so.1` en el contenedor), no del cálculo. El documento se revisó convertido a PDF
+  con LibreOffice (15 páginas); las ecuaciones no se dibujan allí (sin el componente Math) y no se han visto en Word.
+- Pendientes: abrir el documento en Word, actualizar campos y revisar las ecuaciones; confirmar las referencias (se conservan
+  las del documento 0.1).
+
 ## 2026-12-05
 
 ### MV-006: Skills compartidos de trabajo (`.claude/skills/`)
