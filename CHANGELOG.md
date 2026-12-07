@@ -4,6 +4,46 @@ Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidenci
 
 ## 2026-12-07
 
+### MV-009: «Estudio» pasa a ser la ventana de TapFlow, con tema oscuro por omisión
+
+- Motivo: decisión del usuario del 2026-12-07 sobre la propuesta MV-008: «Estudio» reemplaza a la ventana de tablero, con el tema
+  oscuro.
+- Resultado: `python vaciado.py` abre «Estudio» (el último tema usado; oscuro la primera vez; `--tema claro` para el claro;
+  `--estudio` se sigue aceptando). Se retiraron de `ventana.py` la ventana de tablero, su página del horno con dos vistas y sus
+  indicadores; quedan las piezas comunes (aplicación de Qt, lienzo, página del horno con cavidad 3D, cifras de una página,
+  precalentado). La ventana de tablero queda en la rama `archivo/ventana-tablero` (commit `e7ff772`) y sus capturas en
+  `docs/historial/ventana-tablero/`. `docs/propuesta-estudio.md` pasa a `docs/interfaz.md`; `herramientas/capturas.py` sólo
+  captura «Estudio».
+- Pruebas: `test_ventana` de `test_tiempo_vaciado.py` y de `test_vaciado_modelo.py` usan la ventana nueva y comprueban lo mismo
+  que antes (cálculo en vivo, estados, cifras de cabecera, sesión, vista 3D desactualizada, exportaciones, escenario fuera de
+  alcance); la página de la secuencia se prueba suelta, como antes.
+- Versión: sigue en 0.3.0-preliminar (no publicada). Impacto numérico: ninguno.
+- Verificación (Linux, Python 3.13, PySide6 6.12 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`:
+  `50 passed`; `ruff check .`: limpio; `python vaciado.py --probar-ventana --tema oscuro` y `--tema claro`: «ok». Capturas
+  regeneradas.
+
+### MV-008: Propuesta de interfaz «Estudio», con tema oscuro y claro (versión 0.3.0-preliminar)
+
+- Motivo: pedido del usuario del 2026-12-07: una interfaz nueva que dé énfasis a las gráficas, con estilo y organización de las
+  aplicaciones de oficina y de diseño, tema oscuro y claro, sin tarjetas ni textos descriptivos de más, amigable para usuarios
+  nuevos y experimentados; el icono se conserva y sólo cambian sus colores.
+- Resultado: `modelo_vaciado/estudio/` (ventana, cinta, temas e iconos) y `python vaciado.py --estudio [--tema oscuro|claro]`.
+  Cinta de comandos plegable, búsqueda de comandos (Ctrl+K), línea de lectura con las cuatro cifras, riel de tres vistas, lienzo
+  central con pestañas de hoja abajo, paneles acoplados «Propiedades» y «Resultado», barra de estado con el tema. Datos en
+  secciones planas y plegables, con rótulos cortos que se arrastran para cambiar el valor y una marca de color por estado.
+  Detalle en `docs/propuesta-estudio.md`. La ventana de siempre no cambia y sigue abriendo por omisión.
+- Cambios en las piezas comunes: `PaginaTiempo` admite el modo `compacta` y guarda sus tres partes (datos, gráficas, resultado);
+  `PaginaHorno` guarda las suyas; `ventana_formulario.EtiquetaArrastre` (rótulo que se arrastra); `tema.estilo_matplotlib`
+  admite los roles `EJES` y `EJES_ABIERTOS` y `ventana_tiempo.colores` el rol `SERIE_1` (sin efecto en la ventana de siempre).
+- Corrección: `ventana.preparar` restablece la paleta de la ventana de siempre (`tema.restablecer`); sin ello, abrir «Estudio» y
+  después la ventana de siempre en el mismo proceso dejaba la paleta del tema (lo encontró la suite completa en serie).
+- Versión 0.3.0-preliminar: se agrega una vista (`docs/versiones.md`). Impacto numérico: ninguno.
+- Verificación (Linux, Python 3.13, PySide6 6.12 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`:
+  `50 passed` (en serie y con `-n 4`); `ruff check .`: limpio; `python vaciado.py --estudio --probar-ventana` con los dos temas y
+  `python vaciado.py --probar-ventana`: «ok». La CI corre las dos comprobaciones nuevas en Linux y en Windows. Capturas en
+  `docs/figuras/estudio/`. **No se ha visto en un escritorio de Windows.**
+- Pendientes: decidir si «Estudio» reemplaza a la ventana de siempre y con qué tema abre (decisión N8).
+
 ### MV-007: Documento de integración de TapFlow 0.2
 
 - Motivo: el documento de integración del repositorio (versión 0.1, escrita en LWD-EAF) describía el modelo 0.1.0-preliminar y

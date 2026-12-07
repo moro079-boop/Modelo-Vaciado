@@ -145,14 +145,14 @@ def test_excel_y_pdf(tmp_path):
 
 def test_ventana(tmp_path):
     pytest.importorskip("PySide6")
-    from modelo_vaciado.interfaz import tema_qt
-    from modelo_vaciado.ventana import Ventana, aplicacion_qt
+    from modelo_vaciado.estudio.ventana import VentanaEstudio, preparar
+    from modelo_vaciado.ventana import aplicacion_qt
 
     qapp = aplicacion_qt()
-    tema_qt.aplicar(qapp)
-    v = Ventana(EJEMPLOS / "01_magnesita_escalones.json")
-    assert v.horno.actual is v.horno.detallado            # un escenario del horno con cavidad 3D abre en la vista detallada
-    h = v.horno.detallado
+    preparar(qapp, "oscuro")
+    v = VentanaEstudio(EJEMPLOS / "01_magnesita_escalones.json")
+    assert v._clave == "horno3d"                          # un escenario del horno con cavidad 3D abre en la vista detallada
+    h = v.paginas["horno3d"]
     assert h.resultado.tiempo == pytest.approx(413.4, abs=1.0)
     assert h.escenario()["basculado"]["pasos"][0] == [2.0, 380.0]
     h.tipo.setCurrentIndex(h.tipo.findData("carga_segura"))
@@ -179,8 +179,10 @@ def test_ventana(tmp_path):
     v.close()
     # la página de la secuencia olla → distribuidor → moldes queda fuera de la ventana, pero se conserva y funciona
     from modelo_vaciado.ventana import Lienzo
+    from modelo_vaciado.ventana import preparar as preparar_base
     from modelo_vaciado.ventana_colada import PaginaColada
 
+    preparar_base(qapp)
     c = PaginaColada(Lienzo)
     assert c.resultado is not None and len(c.resultado.ollas) == 4
     c.campos["valvula_diametro_mm"].setValue(100.0)
@@ -196,4 +198,4 @@ def test_ventana(tmp_path):
     assert not c.calcular() and "No se pudo calcular" in c.avisos.text()
     c.close()
     with pytest.raises(ValueError, match="fuera del alcance"):          # la ventana no la abre: avisa
-        Ventana(EJEMPLOS.parent / "distribuidor_moldes" / "03_mas_velocidad.json")
+        VentanaEstudio(EJEMPLOS.parent / "distribuidor_moldes" / "03_mas_velocidad.json")

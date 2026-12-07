@@ -1,6 +1,6 @@
 # Por dónde continuar
 
-Estado al 2026-11-24 (MV-004, versión 0.2.0-preliminar). Este documento se actualiza al final de cada sesión.
+Estado al 2026-12-07 (MV-009, versión 0.3.0-preliminar). Este documento se actualiza al final de cada sesión.
 
 **En corto:** TapFlow estima el tiempo de vaciado en dos escenarios, horno (EAF) → olla y olla → distribuidor, con un cálculo
 directo a partir de las variables del usuario y, en el horno, el cálculo detallado con la cavidad 3D. Diseño, icono y nombre
@@ -8,9 +8,12 @@ están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada
 
 ## Dónde estamos
 
+- **Ventana «Estudio» (MV-008, MV-009):** `python vaciado.py [--tema claro]`; cinta, riel de vistas, gráficas al centro y
+  paneles acoplados, en tema oscuro (por omisión) y claro ([interfaz.md](interfaz.md)).
+
 - **Cálculo directo:** `modelo_vaciado/flujo.py` y `escenarios.py`; comprobado contra la solución cerrada de Torricelli, contra el
   vaciado de la olla del módulo heredado y contra la cavidad 3D del horno a ángulo fijo (+1,5 %).
-- **Ventana:** `python vaciado.py`; abre en 0,7 s, recalcula en vivo, ajusta a 1 280 × 720. Probada sólo sin pantalla.
+- **Ventana:** abre en menos de 1 s, recalcula en vivo, ajusta a 1 280 × 720. Probada sólo sin pantalla.
 - **Ejecutable:** `python empaquetado/construir.py` (163 MB en Linux); la CI de Windows lo deja como artefacto.
 - **Heredado sin cambios de cálculo:** horno con cavidad 3D y basculado, mapas, olla con la regla del LWD, válvula deslizante y
   secuencia olla → distribuidor → moldes (ésta, sólo por consola).
@@ -19,7 +22,7 @@ están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada
 
 ```text
 python -m pytest verificacion -q -p no:cacheprovider
-45 passed
+50 passed
 ```
 
 - **Documento de integración:** `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx` (MV-007), generado con la plantilla de Word; falta abrirlo en Word y actualizar campos.

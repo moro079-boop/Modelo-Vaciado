@@ -17,6 +17,7 @@ se diga lo contrario.
 | Icono (N3) | El reloj de arena, en la paleta de «Plano» con fondo oscuro; los demás, archivados (2026-11-24) |
 | Versión (N4) | 0.2.0-preliminar; en adelante se sube según los cambios, sin consulta (2026-11-24) |
 | Estilo de documentos (N5) | Este repositorio se suma a la lista de proyectos (2026-11-24) |
+| Ventana (N8) | «Estudio» reemplaza a la ventana de tablero, con el tema oscuro por omisión (2026-12-07) |
 
 ## Decisiones abiertas de este repositorio
 

@@ -8,7 +8,7 @@ alcance actual son dos escenarios:
 - **Olla → distribuidor**, por la válvula deslizante: con la olla de una planta o un recipiente que define el usuario, y con el
   distribuidor a nivel constante, llenándose o sin contrapresión.
 
-![TapFlow](docs/figuras/ventana/horno_1440x880.png)
+![TapFlow](docs/figuras/estudio/oscuro_horno.png)
 
 **Preliminar:** ningún parámetro hidráulico está validado con tiempos de vaciado medidos en planta. Cada dato lleva su estado
 (cota del plano, cálculo del proveedor, supuesto, ejemplo, dato del usuario) en la ventana y en los reportes.
@@ -27,6 +27,7 @@ python vaciado.py
 |---|---|
 | `python vaciado.py` | Abre la ventana |
 | `python vaciado.py escenario.json` | Abre la ventana con ese escenario |
+| `python vaciado.py --tema claro` | Abre la ventana con el tema claro (oscuro por omisión) |
 | `python vaciado.py --tiempo [a.json …]` | Cálculo directo de los dos escenarios, en texto |
 | `python vaciado.py --consola [a.json …]` | Horno con cavidad 3D, sin ventana: CSV y figura |
 | `python vaciado.py --curvas pesqueria` | Límites del horno por ángulo |
@@ -40,7 +41,8 @@ Pruebas: `pip install -r requirements-dev.txt` y `python -m pytest verificacion 
 | Documento | Contenido |
 |---|---|
 | [docs/proyecto.md](docs/proyecto.md) | Objetivo, fundamentos, datos, verificación, resultados y software |
-| [docs/disenos.md](docs/disenos.md) | Diseño de la ventana, icono, nombre y la primera propuesta como historial |
+| [docs/disenos.md](docs/disenos.md) | Diseño de la ventana, icono, nombre y diseños anteriores como historial |
+| [docs/interfaz.md](docs/interfaz.md) | La ventana: organización, temas, atajos |
 | [docs/versiones.md](docs/versiones.md) | Esquema y registro de versiones |
 | [docs/vaciado-ebt.md](docs/vaciado-ebt.md) | Estudio de vaciado por el EBT del proveedor, transcrito y reproducido |
 | [docs/documento-de-integracion/](docs/documento-de-integracion/README.md) | Documento técnico en Word (versión 0.1, escrita en LWD-EAF) |

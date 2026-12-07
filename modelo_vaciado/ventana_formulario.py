@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFormLayout, QGridLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFormLayout, QGridLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from .interfaz.widgets import boton, tarjeta
 
@@ -100,3 +100,42 @@ def columna_derecha(contenido: QWidget, ancho: int = 290) -> QScrollArea:
     barra.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     barra.setFixedWidth(escala(ancho) + 12)
     return barra
+
+
+class EtiquetaArrastre(QLabel):
+    """Rótulo de un campo numérico que cambia el valor al arrastrarlo en horizontal (un paso cada 4 px; con Mayúsculas, diez;
+    con Ctrl, un décimo). Lleva a la derecha la marca del estado del dato; el rótulo completo y el estado van en la ayuda."""
+
+    def __init__(self, texto: str, campo, completo: str = ""):
+        super().__init__(texto)
+        self.campo, self.texto, self.completo = campo, texto, completo or texto
+        self._x = None
+        self._marca = ("", "", "")
+        self.setCursor(Qt.CursorShape.SizeHorCursor)
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.poner_estado("", "", "")
+
+    def poner_estado(self, marca: str, color: str, estado: str) -> None:
+        self._marca = (marca, color, estado)
+        self.setText(f"{self.texto}&nbsp;<span style='color:{color}'>{marca}</span>" if marca else self.texto)
+        self.setToolTip(f"<b>{self.completo}</b><br>{estado}<br><i>Arrastre el rótulo para cambiar el valor.</i>"
+                        if estado else f"<b>{self.completo}</b>")
+
+    def mousePressEvent(self, evento):
+        if evento.button() == Qt.MouseButton.LeftButton and self.campo.isEnabled():
+            self._x = evento.position().x()
+        super().mousePressEvent(evento)
+
+    def mouseMoveEvent(self, evento):
+        if self._x is None:
+            return super().mouseMoveEvent(evento)
+        pasos = int((evento.position().x() - self._x) / 4)
+        if pasos:
+            factor = 10.0 if evento.modifiers() & Qt.KeyboardModifier.ShiftModifier else (
+                0.1 if evento.modifiers() & Qt.KeyboardModifier.ControlModifier else 1.0)
+            self.campo.setValue(self.campo.value() + pasos * factor * self.campo.singleStep())
+            self._x += pasos * 4
+
+    def mouseReleaseEvent(self, evento):
+        self._x = None
+        super().mouseReleaseEvent(evento)

@@ -31,10 +31,12 @@ jobs:
         run: ruff check .
       - name: Pruebas en paralelo (Qt sin pantalla, ver conftest.py)
         run: python -m pytest verificacion -q -p no:cacheprovider -n auto
-      - name: La ventana abre, calcula, exporta y cierra
+      - name: La ventana abre en sus dos temas, calcula, exporta y cierra
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python vaciado.py --probar-ventana
+        run: |
+          python vaciado.py --probar-ventana --tema oscuro
+          python vaciado.py --probar-ventana --tema claro
 
   windows:
     runs-on: windows-latest
@@ -48,8 +50,10 @@ jobs:
         run: python -m pip install -r requirements-dev.txt pyinstaller
       - name: Pruebas en paralelo (Qt sin pantalla, ver conftest.py)
         run: python -m pytest verificacion -q -p no:cacheprovider -n auto
-      - name: La ventana abre, calcula, exporta y cierra
-        run: python vaciado.py --probar-ventana
+      - name: La ventana abre en sus dos temas, calcula, exporta y cierra
+        run: |
+          python vaciado.py --probar-ventana --tema oscuro
+          python vaciado.py --probar-ventana --tema claro
       - name: Ejecutable
         run: python empaquetado/construir.py
       - name: Guardar el ejecutable
