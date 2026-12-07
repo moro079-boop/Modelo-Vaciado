@@ -27,6 +27,10 @@ se diga lo contrario.
   `docs/estilo-de-documentos.md`; falta el mismo cambio en Slide-Gate-Wear-Model, Ladle-Wear-Diagnosis-, LWD-EAF y Modelo-1D-TT,
   que no se modifican desde aquí.
 
+- **N8. Interfaz «Estudio».** Propuesta en [propuesta-estudio.md](propuesta-estudio.md) (`python vaciado.py --estudio`). Falta
+  decidir si reemplaza a la ventana de siempre (en ese caso, la de siempre pasaría a una rama `archivo/`), con qué tema abre la
+  primera vez (hoy, oscuro) y qué ajustar después de verla en Windows.
+
 ## Heredadas de LWD-EAF
 
 Decisiones abiertas de LWD-EAF sobre el modelo de vaciado, copiadas sin cambios del commit `d3c7ad2` de aquel repositorio. Las

@@ -1,7 +1,8 @@
 """Capturas de la ventana sin pantalla: ``python -m herramientas.capturas``.
 
 Escribe en ``docs/figuras/ventana/`` una captura de cada escenario a 1 440 × 880 (el tamaño con que abre la ventana) y a
-1 280 × 720 (la pantalla más pequeña que se considera), y una de la vista del horno con la cavidad 3D.
+1 280 × 720 (la pantalla más pequeña que se considera), y una de la vista del horno con la cavidad 3D. Con ``--estudio`` escribe
+en ``docs/figuras/estudio/`` las de la interfaz «Estudio», en sus dos temas.
 """
 
 from __future__ import annotations
@@ -18,7 +19,55 @@ sys.path.insert(0, str(RAIZ))
 CARPETA = RAIZ / "docs" / "figuras" / "ventana"
 
 
+def estudio() -> int:
+    import warnings
+
+    from modelo_vaciado.estudio.ventana import VentanaEstudio, preparar
+    from modelo_vaciado.ventana import aplicacion_qt
+
+    warnings.filterwarnings("ignore")
+    qapp = aplicacion_qt()
+    carpeta = RAIZ / "docs" / "figuras" / "estudio"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for nombre_tema in ("oscuro", "claro"):
+        hoja = preparar(qapp, nombre_tema)
+        v = VentanaEstudio(nombre_tema=nombre_tema)
+        v.setStyleSheet(hoja)
+        v.show()
+
+        def foto(nombre: str):
+            for _ in range(6):
+                qapp.processEvents()
+            ruta = carpeta / f"{nombre_tema}_{nombre}.png"
+            v.grab().save(str(ruta))
+            print(ruta.relative_to(RAIZ))
+
+        v.resize(1440, 880)
+        v.elegir("horno")
+        foto("horno")
+        v.actual().pestanas.setCurrentIndex(1)
+        foto("horno_esquema")
+        v.actual().pestanas.setCurrentIndex(0)
+        v.elegir("olla")
+        foto("olla")
+        v.elegir("horno3d")
+        foto("horno3d")
+        v.elegir("horno")
+        v.cinta.plegar(True)
+        v.panel_resultado.hide()
+        foto("horno_cinta_plegada")
+        v.cinta.plegar(False)
+        v.panel_resultado.show()
+        v.cinta.elegir(1)
+        v.resize(1280, 720)
+        foto("analisis_1280x720")
+        v.close()
+    return 0
+
+
 def main() -> int:
+    if "--estudio" in sys.argv[1:]:
+        return estudio()
     import warnings
 
     from modelo_vaciado.ventana import Ventana, aplicacion_qt, preparar

@@ -27,6 +27,7 @@ python vaciado.py
 |---|---|
 | `python vaciado.py` | Abre la ventana |
 | `python vaciado.py escenario.json` | Abre la ventana con ese escenario |
+| `python vaciado.py --estudio [--tema claro]` | Abre la interfaz «Estudio» (propuesta), en tema oscuro o claro |
 | `python vaciado.py --tiempo [a.json …]` | Cálculo directo de los dos escenarios, en texto |
 | `python vaciado.py --consola [a.json …]` | Horno con cavidad 3D, sin ventana: CSV y figura |
 | `python vaciado.py --curvas pesqueria` | Límites del horno por ángulo |
@@ -41,6 +42,7 @@ Pruebas: `pip install -r requirements-dev.txt` y `python -m pytest verificacion 
 |---|---|
 | [docs/proyecto.md](docs/proyecto.md) | Objetivo, fundamentos, datos, verificación, resultados y software |
 | [docs/disenos.md](docs/disenos.md) | Diseño de la ventana, icono, nombre y la primera propuesta como historial |
+| [docs/propuesta-estudio.md](docs/propuesta-estudio.md) | Propuesta de interfaz «Estudio» |
 | [docs/versiones.md](docs/versiones.md) | Esquema y registro de versiones |
 | [docs/vaciado-ebt.md](docs/vaciado-ebt.md) | Estudio de vaciado por el EBT del proveedor, transcrito y reproducido |
 | [docs/documento-de-integracion/](docs/documento-de-integracion/README.md) | Documento técnico en Word (versión 0.1, escrita en LWD-EAF) |

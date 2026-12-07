@@ -47,7 +47,12 @@ El programa se llama **TapFlow**: *tap* es el vaciado del horno por la piquera y
 nombre de la ventana y del ejecutable; el repositorio
 (Modelo-Vaciado) y el paquete de Python (`modelo_vaciado`) conservan los suyos.
 
-## 4. Historial: primera propuesta
+## 4. Propuesta «Estudio»
+
+La interfaz «Estudio» es una propuesta de ventana con las gráficas al centro, cinta de comandos y paneles acoplados, en tema
+oscuro y claro; se describe en [propuesta-estudio.md](propuesta-estudio.md). Conserva el icono, con los colores de cada tema.
+
+## 5. Historial: primera propuesta
 
 La primera propuesta tenía cuatro diseños (Magnesita, heredado de LWD-EAF; Colada, oscuro con navegación lateral; Plano,
 técnico con pestañas; y Turno, de alto contraste con tablero), cuatro iconos (Chorro, Torricelli, Reloj y Piquera) y seis opciones

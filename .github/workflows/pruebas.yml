@@ -35,6 +35,12 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python vaciado.py --probar-ventana
+      - name: La interfaz «Estudio» abre en sus dos temas, calcula, exporta y cierra
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python vaciado.py --estudio --probar-ventana --tema oscuro
+          python vaciado.py --estudio --probar-ventana --tema claro
 
   windows:
     runs-on: windows-latest
@@ -50,6 +56,10 @@ jobs:
         run: python -m pytest verificacion -q -p no:cacheprovider -n auto
       - name: La ventana abre, calcula, exporta y cierra
         run: python vaciado.py --probar-ventana
+      - name: La interfaz «Estudio» abre en sus dos temas, calcula, exporta y cierra
+        run: |
+          python vaciado.py --estudio --probar-ventana --tema oscuro
+          python vaciado.py --estudio --probar-ventana --tema claro
       - name: Ejecutable
         run: python empaquetado/construir.py
       - name: Guardar el ejecutable

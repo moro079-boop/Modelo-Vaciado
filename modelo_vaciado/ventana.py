@@ -175,6 +175,7 @@ class PaginaHorno(QWidget):
         barra.setFixedWidth(escala(400))
         barra.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         fila.addWidget(barra)
+        self.columna_datos = barra
 
         # centro: pestañas
         self.pestanas = QTabWidget()
@@ -237,13 +238,16 @@ class PaginaHorno(QWidget):
         dv.addWidget(self.tabla)
         dv.addWidget(self.avisos)
         dv.addStretch(1)
-        dv.addWidget(botonera(((("Abrir…", "Abrir un escenario (Ctrl+O)", self.abrir),
+        self.botones_archivo = botonera(((("Abrir…", "Abrir un escenario (Ctrl+O)", self.abrir),
                                  ("Guardar…", "Guardar el escenario (Ctrl+S)", self.guardar)),
                                 (("Excel…", "Exportar a Excel (Ctrl+E)", lambda: self.exportar("xlsx")),
                                  ("PDF…", "Exportar a PDF (Ctrl+P)", lambda: self.exportar("pdf")),
-                                 ("CSV…", "Exportar la serie en CSV", lambda: self.exportar("csv"))))))
+                                 ("CSV…", "Exportar la serie en CSV", lambda: self.exportar("csv")))))
+        dv.addWidget(self.botones_archivo)
         dv.addWidget(pie)
-        fila.addWidget(columna_derecha(der))
+        self.pie = pie
+        self.columna_resultado = columna_derecha(der)
+        fila.addWidget(self.columna_resultado)
 
         self.planta.currentIndexChanged.connect(self._valores_de_la_planta)
         for w in (self.modo, self.tipo):
@@ -939,6 +943,7 @@ _VENTANAS: list = []          # ventanas abiertas por ``main`` (para que no las 
 
 def preparar(qapp) -> str:
     """Aplica el diseño (paleta, letra y hoja de estilo) a la aplicación y devuelve la hoja para la ventana."""
+    tema.restablecer()
     return tema_qt.aplicar(qapp)
 
 

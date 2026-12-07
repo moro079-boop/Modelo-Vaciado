@@ -30,6 +30,18 @@ PALETA = dict(
     CABECERA="#13203B", SOBRE_CABECERA="#FFFFFF", CABECERA_2="#24345A", CABECERA_TENUE="#AFC3EA",
 )
 
+PALETA_TAPFLOW = dict(PALETA)       # la paleta de la ventana de siempre (otra interfaz puede cambiar PALETA en el mismo proceso)
+
+
+def restablecer() -> None:
+    """Vuelve a la paleta y al nombre de diseño de la ventana de siempre."""
+    global DISENO, ETIQUETA
+    PALETA.clear()
+    PALETA.update(PALETA_TAPFLOW)
+    globals().update(PALETA)
+    DISENO, ETIQUETA = "vaciat", "TapFlow"
+
+
 # Familias candidatas, en orden de preferencia; se usa la primera que haya instalada (la elige ``tema_qt.resolver_familias``).
 _SANS = ("Trebuchet MS", "Fira Sans", "DejaVu Sans")
 _MONO = ("Consolas", "DejaVu Sans Mono")
@@ -119,7 +131,8 @@ def estilo_matplotlib() -> dict:
     P = PALETA
     return {
         "figure.facecolor": P["PAPEL"], "axes.facecolor": P["PAPEL"], "savefig.facecolor": P["PAPEL"],
-        "axes.edgecolor": P["TINTA"], "axes.labelcolor": P["TEXTO_2"], "axes.titlecolor": P["TEXTO"],
+        "axes.edgecolor": P.get("EJES", P["TINTA"]), "axes.spines.top": not P.get("EJES_ABIERTOS", False),
+        "axes.spines.right": not P.get("EJES_ABIERTOS", False), "axes.labelcolor": P["TEXTO_2"], "axes.titlecolor": P["TEXTO"],
         "axes.grid": True, "grid.color": P["BORDE"], "grid.linewidth": 0.6, "grid.alpha": 0.7,
         "xtick.color": P["TEXTO_3"], "ytick.color": P["TEXTO_3"], "text.color": P["TEXTO"],
         "font.family": [FAMILIA_SANS, "DejaVu Sans"], "font.size": 9, "axes.titlesize": 10,

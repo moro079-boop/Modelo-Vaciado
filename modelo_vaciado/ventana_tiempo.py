@@ -76,11 +76,22 @@ def clave(ruta) -> str:
     return f"destino_{ruta[-1]}" if ruta[0] == "destino" else ruta[-1]
 
 
+# Rótulos cortos del modo compacto (el completo va en la ayuda emergente).
+CORTOS = {
+    "acero_inicial_t": "Acero inicial", "acero_final_t": "Acero final", "altura_metalostatica_mm": "Altura metalostática",
+    "talon_t": "Talón", "relacion_diametros": "D fondo / D sup.", "densidad": "Densidad", "pared_gastada_mm": "Desgaste pared",
+    "piso_gastado_mm": "Desgaste piso", "diametro_mm": "Diámetro", "area_cm2": "Área de paso", "cd": "C_d",
+    "k_entrada": "K entrada", "largo_mm": "Largo canal", "rugosidad_mm": "Rugosidad", "viscosidad": "Viscosidad",
+    "caida_mm": "Caída", "abertura_pct": "Abertura", "carrera_mm": "Carrera", "destino_nivel_mm": "Nivel",
+    "destino_altura_salida_mm": "Salida del tubo", "destino_masa_inicial_t": "Acero inicial", "destino_largo_mm": "Largo fondo",
+    "destino_ancho_mm": "Ancho fondo", "destino_talud_grados": "Talud", "destino_nivel_maximo_mm": "Nivel máximo",
+}
+
 ROL = {"calculo_del_proveedor": "calculo_del_proveedor", "derivado": "derivado", "ejemplo": "ejemplo"}
 
 
 def colores() -> list[str]:
-    return [P["TINTA"], P.get("SERIE_2", "#1F55D0"), P.get("SERIE_3", "#C8601A"), P["CORRECTO"], P.get("SERIE_5", "#7A3AA8"),
+    return [P.get("SERIE_1", P["TINTA"]), P.get("SERIE_2", "#1F55D0"), P.get("SERIE_3", "#C8601A"), P["CORRECTO"], P.get("SERIE_5", "#7A3AA8"),
             P["AVISO"], P["ALARMA"]]
 
 
@@ -101,9 +112,12 @@ def _escribir(e: dict, ruta, valor):
 class PaginaTiempo(QWidget):
     """Cálculo directo del tiempo de vaciado para un escenario (``horno_olla`` u ``olla_distribuidor``)."""
 
-    def __init__(self, tipo: str, lienzo_factory, escenario: dict | None = None):
+    def __init__(self, tipo: str, lienzo_factory, escenario: dict | None = None, compacta: bool = False):
+        """``compacta``: rótulos cortos (el completo, en la ayuda emergente) que cambian el valor al arrastrarlos, y la marca del
+        estado de cada dato junto al rótulo en lugar de una línea de texto (la usa la interfaz «Estudio»)."""
         super().__init__()
         self.tipo = tipo
+        self.compacta = compacta
         self._lienzo = lienzo_factory
         self.resultado = None
         self.escenario_corrido: dict | None = None
@@ -190,14 +204,21 @@ class PaginaTiempo(QWidget):
                 cv.setContentsMargins(0, 0, 0, 0)
                 cv.setSpacing(0)
                 cv.addWidget(s)
-                cv.addWidget(estado)
-                lab = QLabel(c[1])
-                lab.setWordWrap(True)
+                if self.compacta:
+                    from .ventana_formulario import EtiquetaArrastre
+
+                    lab = EtiquetaArrastre(CORTOS.get(k, c[1]), s, c[1])
+                    s.setMinimumWidth(escala(118))
+                else:
+                    cv.addWidget(estado)
+                    lab = QLabel(c[1])
+                    lab.setWordWrap(True)
                 f.addRow(lab, caja)
                 self.campos[k], self.estados[k], self.filas[k] = s, estado, [lab, caja]
                 s.valueChanged.connect(lambda _v, k=k: self._cambio(k))
         self.boton_calcular = boton("Calcular", self.calcular, "acento")
         col.addWidget(self.boton_calcular)
+        self.boton_calcular.setVisible(not self.compacta)      # en la interfaz «Estudio», «Calcular» está en la cinta
         col.addStretch(1)
         barra = QScrollArea()
         barra.setObjectName("Columna")
@@ -206,6 +227,7 @@ class PaginaTiempo(QWidget):
         barra.setFixedWidth(escala(400))
         barra.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         fila.addWidget(barra)
+        self.columna_datos = barra
 
         self.pestanas = QTabWidget()
         self.lienzo_series = self._lienzo(2, 2)
@@ -224,8 +246,12 @@ class PaginaTiempo(QWidget):
         sens = QWidget()
         sv = QVBoxLayout(sens)
         sb = QHBoxLayout()
-        sb.addWidget(boton("Calcular la sensibilidad", self.calcular_sensibilidad, "acento"))
-        sb.addWidget(QLabel("Tiempo de vaciado al variar el diámetro del orificio y el coeficiente de descarga, con lo demás igual."))
+        b = boton("Calcular la sensibilidad", self.calcular_sensibilidad, "acento")
+        texto = "Tiempo de vaciado al variar el diámetro del orificio y el coeficiente de descarga, con lo demás igual."
+        b.setToolTip(texto)
+        sb.addWidget(b)
+        if not self.compacta:
+            sb.addWidget(QLabel(texto))
         sb.addStretch(1)
         sv.addLayout(sb)
         self.lienzo_sensibilidad = self._lienzo(1, 2)
@@ -268,14 +294,17 @@ class PaginaTiempo(QWidget):
         for w in (self.rotulo_titular, self.titular, self.subtitular, self.tabla, self.avisos):
             dv.addWidget(w)
         dv.addStretch(1)
-        dv.addWidget(botonera(((("Abrir…", "Abrir un escenario (Ctrl+O)", self.abrir),
+        self.botones_archivo = botonera(((("Abrir…", "Abrir un escenario (Ctrl+O)", self.abrir),
                                  ("Guardar…", "Guardar el escenario (Ctrl+S)", self.guardar)),
                                 (("Restablecer los valores", "Volver a los valores con que abre el escenario", self.restablecer),),
                                 (("Excel…", "Exportar a Excel (Ctrl+E)", lambda: self.exportar("xlsx")),
                                  ("PDF…", "Exportar a PDF (Ctrl+P)", lambda: self.exportar("pdf")),
-                                 ("CSV…", "Exportar la serie en CSV", lambda: self.exportar("csv"))))))
+                                 ("CSV…", "Exportar la serie en CSV", lambda: self.exportar("csv")))))
+        dv.addWidget(self.botones_archivo)
         dv.addWidget(pie)
-        fila.addWidget(columna_derecha(der))
+        self.pie = pie
+        self.columna_resultado = columna_derecha(der)
+        fila.addWidget(self.columna_resultado)
 
         for w in (self.geometria, self.forma, self.definir_paso, self.modo, self.destino):
             w.currentIndexChanged.connect(self._habilitar)
@@ -350,6 +379,12 @@ class PaginaTiempo(QWidget):
             self.estados[k].setToolTip(estado[1])
         else:
             self.estados[k].poner("dato_del_usuario")
+        self._marca_en_rotulo(k)
+
+    def _marca_en_rotulo(self, k: str):
+        if self.compacta:
+            e = self.estados[k]
+            self.filas[k][0].poner_estado(tema.marca(e.rol), tema.color_estado(e.rol), e.toolTip() or tema.texto_estado(e.rol))
 
     def _marcar_todo(self):
         for k in self.campos:
