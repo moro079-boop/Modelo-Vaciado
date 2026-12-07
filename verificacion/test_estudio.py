@@ -101,17 +101,18 @@ def test_cinta_busqueda_paneles_y_cambio_de_tema(qapp, tmp_path):
     w.close()
 
 
-def test_iconos_y_ventana_de_siempre_intacta(qapp):
+def test_iconos_y_paleta_base(qapp):
     from modelo_vaciado.estudio import iconos
     from modelo_vaciado.estudio.ventana import preparar
     from modelo_vaciado.interfaz import tema
-    from modelo_vaciado.ventana import Ventana, preparar as preparar_clasica
+    from modelo_vaciado.ventana import Lienzo, preparar as preparar_clasica
+    from modelo_vaciado.ventana_tiempo import PaginaTiempo
 
     preparar(qapp, "claro")
     for nombre in iconos.FIGURAS:
         assert not iconos.icono(nombre).isNull()
     preparar_clasica(qapp)                  # restablece la paleta de la ventana de siempre
     assert tema.DISENO == "vaciat" and tema.PALETA["FONDO"] == tema.PALETA_TAPFLOW["FONDO"] and "SERIE_1" not in tema.PALETA
-    v = Ventana()
-    assert v.horno.directo.compacta is False and not v.horno.directo.botones_archivo.isHidden()
-    v.close()
+    p = PaginaTiempo("horno_olla", Lienzo)          # la página suelta conserva sus botones y su modo normal
+    assert p.compacta is False and not p.botones_archivo.isHidden()
+    p.close()

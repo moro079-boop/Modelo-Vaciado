@@ -1,13 +1,10 @@
-"""La ventana del programa (PySide6) y la página del horno con su cavidad 3D. El cálculo vive en ``simulacion``, ``escenario``,
-``escenarios`` y ``flujo``, sin Qt.
+"""Piezas comunes de la ventana (PySide6): la aplicación de Qt, el lienzo de Matplotlib, la página del horno con su cavidad 3D,
+las cifras de cabecera de una página y el precalentado de la cavidad. La ventana del programa es la de ``estudio/``; el cálculo
+vive en ``simulacion``, ``escenario``, ``escenarios`` y ``flujo``, sin Qt.
 
-Dos escenarios, uno por página: «Horno (EAF) → olla» (cálculo directo con los datos del usuario, o la cavidad 3D de la planta con
-basculado) y «Olla → distribuidor» (``ventana_tiempo.PaginaTiempo``). El aspecto y el acomodo los fija el diseño
-(``interfaz/tema.py`` y ``tema_qt.py``).
-
-Página del horno con la cavidad 3D. Izquierda: el escenario (planta, cargas, desgaste, piquera, hidráulica, basculado). Centro: pestañas «Colada» (las cuatro series
-en el tiempo), «Corte» (el horno inclinado en el instante elegido), «Límites» (toneladas límite por ángulo) y «Comparar» (los
-escenarios guardados en la sesión). Derecha: resultado y avisos. Abajo: abrir, guardar y exportar.
+Página del horno con la cavidad 3D (``PaginaHorno``): el escenario (planta, cargas, desgaste, piquera, hidráulica, basculado),
+las pestañas «Colada» (las cuatro series en el tiempo), «Corte» (el horno inclinado en el instante elegido), «Límites»
+(toneladas límite por ángulo), «Comparar» y «Mapas», y el resultado con sus avisos.
 """
 
 from __future__ import annotations
@@ -23,9 +20,9 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.patches import Polygon, Rectangle
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QHBoxLayout,
-                               QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSlider, QTabWidget,
+                               QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSlider, QTabWidget,
                                QVBoxLayout, QWidget)
 
 from .horno3d import cavidad_general as cg
@@ -38,7 +35,7 @@ from . import FORMATO_ESCENARIO, VERSION_MODELO
 from .datos import cargar, plantas_con_datos
 from .escenario import abrir, correr, planta_de
 from .reporte import AVISO, escribir_csv, escribir_excel, escribir_pdf, filas_de_resultado
-from .ventana_tiempo import PaginaTiempo, colores
+from .ventana_tiempo import colores
 
 NOMBRE_APP = "TapFlow"          # nombre del programa (decisión del usuario del 2026-11-24)
 RAIZ = raiz()
@@ -608,81 +605,9 @@ class PaginaHorno(QWidget):
             escribir_csv(self.resultado, ruta)
 
 
-class PaginaHornoOlla(QWidget):
-    """Escenario «Horno (EAF) → olla»: cálculo directo con los datos del usuario o la cavidad 3D de la planta con basculado.
-
-    La vista con la cavidad 3D se arma la primera vez que se elige (armar la cavidad tarda unos segundos; ``precalentar`` la
-    adelanta en segundo plano al abrir la ventana)."""
-
-    def __init__(self, ruta_escenario: Path | str | None = None):
-        from PySide6.QtWidgets import QStackedWidget
-
-        from . import escenarios as es
-
-        super().__init__()
-        v = QVBoxLayout(self)
-        v.setContentsMargins(0, 0, 0, 0)
-        fila = QHBoxLayout()
-        fila.setContentsMargins(10, 8, 10, 0)
-        fila.addWidget(QLabel("Modelo del horno:"))
-        self.botones = []
-        for i, (texto, ayuda) in enumerate((
-                ("Cálculo directo (datos del usuario)", "Tonelaje, altura metalostática y área de paso: el horno como recipiente simple"),
-                ("Cavidad 3D de la planta y basculado", "La cavidad del horno de la planta, el ángulo de basculado y los límites del panel"))):
-            b = QPushButton(texto)
-            b.setObjectName("Subpestana")
-            b.setCheckable(True)
-            b.setToolTip(ayuda)
-            b.clicked.connect(lambda _=False, i=i: self.elegir(i))
-            fila.addWidget(b)
-            self.botones.append(b)
-        fila.addStretch(1)
-        v.addLayout(fila)
-        self.pila = QStackedWidget()
-        self.observadores: list = []
-        e = es.abrir(ruta_escenario) if ruta_escenario else None
-        detallado = e is not None and e.get("formato") == FORMATO_ESCENARIO
-        self.directo = PaginaTiempo("horno_olla", Lienzo, None if detallado else e)
-        self.directo.observadores.append(lambda _p: self._avisar())
-        self.pila.addWidget(self.directo)
-        self._detallado: PaginaHorno | None = None
-        self._ruta_detallado = ruta_escenario if detallado else None
-        v.addWidget(self.pila, 1)
-        self.elegir(1 if detallado else 0)
-
-    @property
-    def detallado(self) -> PaginaHorno:
-        """La página con la cavidad 3D (se arma al primer uso)."""
-        if self._detallado is None:
-            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-            try:
-                self._detallado = PaginaHorno(self._ruta_detallado)
-            finally:
-                QApplication.restoreOverrideCursor()
-            self._detallado.observadores.append(lambda _p: self._avisar())
-            self._detallado.titular.hide()          # el tiempo ya está en los indicadores de la cabecera
-            self._detallado.rotulo_titular.hide()
-            self.pila.addWidget(self._detallado)
-        return self._detallado
-
-    @property
-    def actual(self):
-        return self.pila.currentWidget()
-
-    def elegir(self, i: int):
-        self.pila.setCurrentWidget(self.directo if i == 0 else self.detallado)
-        for k, b in enumerate(self.botones):
-            b.setChecked(k == i)
-        self._avisar()
-
-    def _avisar(self):
-        for f in self.observadores:
-            f(self)
-
-
 def indicadores_de(pagina) -> tuple[list[tuple[str, str]], str]:
     """((rótulo, valor) × 4, estado) de lo que la cabecera muestra de la página activa. Estado: «ok», «obsoleto» o «error»."""
-    p = pagina.actual if isinstance(pagina, PaginaHornoOlla) else pagina
+    p = pagina
     r = p.resultado
     vacio = [("Tiempo de vaciado", "—"), ("Caudal medio", "—"), ("Acero vaciado", "—"), ("Comprobación", "—")]
     if r is None:
@@ -696,37 +621,6 @@ def indicadores_de(pagina) -> tuple[list[tuple[str, str]], str]:
     t = torricelli(r.config)
     return [("Tiempo de vaciado", p.tiempo_texto()), ("Caudal medio", f"{r.caudal_medio * 60:.1f} t/min"),
             ("Acero vaciado", f"{r.colado:.1f} t"), ("Solución de Torricelli", f"{t / 60:.1f} min" if t else "no aplica")], estado
-
-
-class _Kpi(QWidget):
-    def __init__(self, acento: bool = False):
-        from PySide6.QtWidgets import QFrame
-
-        super().__init__()
-        self.marco = QFrame(self)
-        self.marco.setObjectName("Kpi")
-        v = QVBoxLayout(self.marco)
-        v.setContentsMargins(14, 6, 14, 6)
-        v.setSpacing(0)
-        self.rotulo = QLabel("—")
-        self.rotulo.setObjectName("KpiRotulo")
-        self.valor = QLabel("—")
-        self.valor.setObjectName("KpiValorAcento" if acento else "KpiValor")
-        v.addWidget(self.rotulo)
-        v.addWidget(self.valor)
-        capa = QVBoxLayout(self)
-        capa.setContentsMargins(0, 0, 0, 0)
-        capa.addWidget(self.marco)
-
-    def poner(self, rotulo: str, valor: str, estado: str = "ok"):
-        self.rotulo.setText(rotulo.upper())
-        self.valor.setText(valor)
-        if self.marco.property("estado") != estado:
-            self.marco.setProperty("estado", estado)
-            self.marco.style().unpolish(self.marco)
-            self.marco.style().polish(self.marco)
-        self.setToolTip({"obsoleto": "Los datos cambiaron: el resultado no está actualizado (F5 para calcular).",
-                         "error": "No se pudo calcular con los datos en pantalla."}.get(estado, ""))
 
 
 _HILO_PRECALENTADO = None
@@ -753,274 +647,8 @@ def precalentar() -> None:
     _HILO_PRECALENTADO.start()
 
 
-class Ventana(QMainWindow):
-    """El programa: cabecera oscura con la marca y los dos escenarios como pasos, indicadores grandes de la página activa y,
-    debajo, la página del escenario."""
-
-    def __init__(self, ruta_escenario: Path | str | None = None):
-        from PySide6.QtCore import QTimer
-        from PySide6.QtGui import QKeySequence, QShortcut
-        from PySide6.QtWidgets import QButtonGroup, QFrame, QStackedWidget
-
-        from . import escenarios as es
-
-        super().__init__()
-        self.setWindowTitle(f"{NOMBRE_APP} {VERSION_MODELO}: tiempo de vaciado del horno a la olla y de la olla al distribuidor")
-        icono = QIcon(str(RECURSOS / "icono.png"))
-        self.icono_cargado = not icono.isNull()
-        self.setWindowIcon(icono)
-
-        tipo = None
-        if ruta_escenario:
-            e = es.abrir(ruta_escenario)
-            if e.get("formato") == "lwd_eaf.vaciado.colada/1":
-                raise ValueError("Los escenarios de la secuencia olla → distribuidor → moldes quedan fuera del alcance actual de la "
-                                 "ventana; se corren con «python vaciado.py --colada».")
-            tipo = "horno_olla" if e.get("formato") == FORMATO_ESCENARIO else e.get("tipo")
-        self.horno = PaginaHornoOlla(ruta_escenario if tipo == "horno_olla" else None)
-        self.olla = PaginaTiempo("olla_distribuidor", Lienzo, es.abrir(ruta_escenario) if tipo == "olla_distribuidor" else None)
-        self.paginas_lista = [(self.horno, "Horno (EAF) → olla"), (self.olla, "Olla → distribuidor")]
-        self.kpis: list[_Kpi] = []
-        for p, _ in self.paginas_lista:
-            p.observadores.append(lambda _p: self._actualizar_indicadores())
-        self.horno.directo.titular.hide()           # el tiempo ya está en los indicadores de la cabecera
-        self.horno.directo.rotulo_titular.hide()
-        self.olla.titular.hide()
-        self.olla.rotulo_titular.hide()
-
-        central = QWidget()
-        central.setObjectName("Fondo")
-        capa = QVBoxLayout(central)
-        capa.setContentsMargins(0, 0, 0, 0)
-        capa.setSpacing(0)
-        cab = QFrame()
-        cab.setObjectName("Cabecera")
-        ch = QHBoxLayout(cab)
-        ch.setContentsMargins(16, 10, 16, 10)
-        logo = QLabel()
-        logo.setPixmap(icono.pixmap(42, 42))
-        ch.addWidget(logo)
-        marcas = QVBoxLayout()
-        marcas.setSpacing(0)
-        marca = QLabel(NOMBRE_APP)
-        marca.setObjectName("MarcaBarra")
-        lema = QLabel("Tiempo de vaciado · balance de masa, Bernoulli y Torricelli")
-        lema.setObjectName("LemaBarra")
-        marcas.addWidget(marca)
-        marcas.addWidget(lema)
-        ch.addLayout(marcas)
-        ch.addSpacing(28)
-        self.pila = QStackedWidget()
-        grupo = QButtonGroup(self)
-        self.botones_nav = []
-        for i, (p, texto) in enumerate(self.paginas_lista):
-            self.pila.addWidget(p)
-            b = QPushButton(f"{i + 1}  {texto}")
-            b.setObjectName("Paso")
-            b.setCheckable(True)
-            b.setToolTip(f"{texto} (Ctrl+{i + 1})")
-            grupo.addButton(b, i)
-            ch.addWidget(b)
-            self.botones_nav.append(b)
-        ch.addStretch(1)
-        grupo.idClicked.connect(self._elegir)
-        capa.addWidget(cab)
-        franja = QFrame()
-        franja.setObjectName("Indicadores")
-        fh = QHBoxLayout(franja)
-        fh.setContentsMargins(12, 8, 12, 4)
-        for i in range(4):
-            k = _Kpi(acento=i == 0)
-            self.kpis.append(k)
-            fh.addWidget(k, 1)
-        capa.addWidget(franja)
-        capa.addWidget(self.pila, 1)
-        self.setCentralWidget(central)
-        self.statusBar().showMessage("F5 calcula · Ctrl+1 / Ctrl+2 cambian de escenario · Ctrl+O abre · Ctrl+S guarda · "
-                                     "Ctrl+E exporta a Excel · Ctrl+P exporta a PDF")
-        self._menu()
-        for tecla, accion in (("F5", lambda: self.pagina_activa().calcular()), ("Ctrl+1", lambda: self._elegir(0)),
-                              ("Ctrl+2", lambda: self._elegir(1))):
-            QShortcut(QKeySequence(tecla), self, activated=accion)
-        self._elegir(1 if tipo == "olla_distribuidor" else 0)
-        self.setMinimumSize(1180, 680)
-        self.resize(1440, 880)
-        if not ruta_escenario or tipo != "horno_olla":
-            QTimer.singleShot(1500, precalentar)
-
-    def _elegir(self, i: int):
-        self.pila.setCurrentIndex(i)
-        for k, b in enumerate(self.botones_nav):
-            b.setChecked(k == i)
-        self._actualizar_indicadores()
-
-    def _actual(self) -> int:
-        return self.pila.currentIndex()
-
-    def pagina_actual(self):
-        return self.paginas_lista[self._actual()][0]
-
-    def pagina_activa(self):
-        """La página de cálculo visible (en el horno, la vista elegida)."""
-        p = self.pagina_actual()
-        return p.actual if isinstance(p, PaginaHornoOlla) else p
-
-    def _actualizar_indicadores(self):
-        if not self.kpis or not hasattr(self, "pila"):
-            return
-        filas, estado = indicadores_de(self.pagina_actual())
-        for k, (rotulo, valor) in zip(self.kpis, filas):
-            k.poner(rotulo, valor, estado)
-
-    def _menu(self):
-        from PySide6.QtGui import QAction, QKeySequence
-
-        archivo = self.menuBar().addMenu("&Archivo")
-        for texto, tecla, accion in (("Abrir escenario…", QKeySequence.StandardKey.Open, lambda: self.pagina_activa().abrir()),
-                                     ("Guardar escenario…", QKeySequence.StandardKey.Save, lambda: self.pagina_activa().guardar()),
-                                     ("Exportar a Excel…", "Ctrl+E", lambda: self.pagina_activa().exportar("xlsx")),
-                                     ("Exportar a PDF…", "Ctrl+P", lambda: self.pagina_activa().exportar("pdf")),
-                                     ("Exportar la serie (CSV)…", None, lambda: self.pagina_activa().exportar("csv"))):
-            a = QAction(texto, self)
-            if tecla is not None:
-                a.setShortcut(QKeySequence(tecla))
-            a.triggered.connect(accion)
-            archivo.addAction(a)
-        archivo.addSeparator()
-        copiar = QAction("Copiar el resumen del resultado", self)
-        copiar.setShortcut(QKeySequence("Ctrl+Shift+C"))
-        copiar.triggered.connect(self.copiar_resumen)
-        archivo.addAction(copiar)
-        archivo.addSeparator()
-        salir = QAction("Salir", self)
-        salir.setShortcut(QKeySequence.StandardKey.Quit)
-        salir.triggered.connect(self.close)
-        archivo.addAction(salir)
-        ayuda = self.menuBar().addMenu("A&yuda")
-        acerca = QAction(f"Acerca de {NOMBRE_APP}", self)
-        acerca.triggered.connect(lambda: QMessageBox.about(
-            self, NOMBRE_APP, f"<b>{NOMBRE_APP} {VERSION_MODELO}</b><br>Tiempo de vaciado del horno (EAF) a la olla y de la olla al "
-            f"distribuidor con las ecuaciones de flujo (balance de masa, Bernoulli y Torricelli).<br><br>{AVISO}"))
-        ayuda.addAction(acerca)
-
-
-    def resumen_texto(self) -> str:
-        """El resultado de la página activa en texto (para pegarlo en un correo o un informe)."""
-        p = self.pagina_activa()
-        if p.resultado is None:
-            return ""
-        if isinstance(p, PaginaHorno):
-            from .reporte import resumen
-
-            return resumen(p.resultado)
-        from .reporte_tiempo import texto
-
-        return texto(p.escenario_corrido, p.resultado)
-
-    def copiar_resumen(self):
-        texto = self.resumen_texto()
-        if texto:
-            QApplication.clipboard().setText(f"{NOMBRE_APP} {VERSION_MODELO}. {AVISO}\n{texto}")
-            self.statusBar().showMessage("Resumen copiado al portapapeles.", 4000)
-
-    # -- tamaño, posición y escenario activo, recordados entre sesiones (sólo con ``main``) ------------------------------------
-    def recordar(self, ajustes) -> None:
-        ajustes.setValue("geometria", self.saveGeometry())
-        ajustes.setValue("pagina", self._actual())
-
-    def restaurar(self, ajustes) -> None:
-        geometria = ajustes.value("geometria")
-        if geometria is not None:
-            self.restoreGeometry(geometria)
-        try:
-            self._elegir(int(ajustes.value("pagina", 0)))
-        except (TypeError, ValueError):
-            pass
-
-
-_VENTANAS: list = []          # ventanas abiertas por ``main`` (para que no las recoja el recolector)
-
-
 def preparar(qapp) -> str:
-    """Aplica el diseño (paleta, letra y hoja de estilo) a la aplicación y devuelve la hoja para la ventana."""
+    """Aplica la paleta base de TapFlow (sin tema) a la aplicación y devuelve la hoja de estilo; la usan las páginas sueltas,
+    como la de la secuencia de colada continua."""
     tema.restablecer()
     return tema_qt.aplicar(qapp)
-
-
-def probar_ventana() -> int:
-    """Abre la ventana, calcula, recorre las páginas y pestañas, exporta a una carpeta temporal y cierra. 0 si todo funcionó."""
-    import tempfile
-    import time
-
-    try:
-        qapp = aplicacion_qt()
-        hoja = preparar(qapp)
-        inicio = time.perf_counter()
-        v = Ventana()
-        v.setStyleSheet(hoja)
-        v.show()
-        qapp.processEvents()
-        apertura = time.perf_counter() - inicio
-        h = v.horno
-        h.elegir(1)
-        for i in range(h.detallado.pestanas.count()):
-            h.detallado.pestanas.setCurrentIndex(i)
-            qapp.processEvents()
-        h.detallado.instante.setValue(600)
-        h.elegir(0)
-        for pagina in (h.directo, v.olla):
-            for i in range(pagina.pestanas.count()):
-                pagina.pestanas.setCurrentIndex(i)
-                qapp.processEvents()
-            pagina.instante.setValue(500)
-            pagina.anadir_a_comparacion()
-        v._elegir(1)
-        qapp.processEvents()
-        with tempfile.TemporaryDirectory() as carpeta:
-            for ext in ("xlsx", "pdf", "csv"):
-                h.detallado.exportar_en(Path(carpeta) / f"h3d.{ext}")
-                h.directo.exportar_en(Path(carpeta) / f"h.{ext}")
-                v.olla.exportar_en(Path(carpeta) / f"o.{ext}")
-        tiempos = (h.directo.resultado.tiempo, h.detallado.resultado.tiempo, v.olla.resultado.tiempo)
-        icono = v.icono_cargado
-        v.close()
-        qapp.processEvents()
-    except Exception as error:  # noqa: BLE001
-        print(f"  NO: la ventana falló: {type(error).__name__}: {error}")
-        return 1
-    if not icono:
-        print("  NO: el icono de la ventana no se pudo cargar")
-        return 1
-    print(f"  ok  ventana abierta en {apertura:.1f} s, calculada (horno directo {tiempos[0]:.0f} s; horno con cavidad 3D "
-          f"{tiempos[1]:.0f} s; olla {tiempos[2] / 60:.0f} min), exportada y cerrada")
-    return 0
-
-
-def main(ruta_escenario: str | None = None) -> int:
-    from PySide6.QtCore import QSettings
-
-    qapp = aplicacion_qt()
-    hoja = preparar(qapp)
-    try:
-        v = Ventana(ruta_escenario)
-    except ValueError as error:
-        QMessageBox.warning(None, NOMBRE_APP, str(error))
-        v = Ventana()
-    ajustes = QSettings(NOMBRE_APP, NOMBRE_APP)
-    v.restaurar(ajustes)
-    if ruta_escenario:                      # un escenario abierto manda sobre la última página vista
-        v._elegir(1 if v.olla.escenario_corrido and es_de_olla(ruta_escenario) else 0)
-    v.setStyleSheet(hoja)
-    v.show()
-    _VENTANAS.append(v)
-    qapp.aboutToQuit.connect(lambda: v.recordar(ajustes))
-    return qapp.exec()
-
-
-def es_de_olla(ruta) -> bool:
-    from . import escenarios as es
-
-    try:
-        return es.abrir(ruta).get("tipo") == "olla_distribuidor"
-    except (OSError, ValueError):
-        return False

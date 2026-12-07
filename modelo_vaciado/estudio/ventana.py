@@ -1,4 +1,4 @@
-"""La interfaz «Estudio» de TapFlow (propuesta): las gráficas ocupan el centro y casi toda la ventana.
+"""La ventana de TapFlow, «Estudio»: las gráficas ocupan el centro y casi toda la ventana.
 
 Acomodo, de arriba abajo y de izquierda a derecha:
 
@@ -12,8 +12,7 @@ Acomodo, de arriba abajo y de izquierda a derecha:
   espacio de trabajo» los devuelve a su sitio.
 - **Barra de estado** con el tema (oscuro o claro) y la ayuda de lo que está bajo el puntero.
 
-El cálculo y las páginas son los de siempre (``ventana_tiempo.PaginaTiempo``, ``ventana.PaginaHorno``): esta ventana sólo
-reacomoda sus partes.
+El cálculo y las páginas están en ``ventana_tiempo.PaginaTiempo`` y ``ventana.PaginaHorno``: esta ventana reparte sus partes.
 """
 
 from __future__ import annotations
@@ -38,7 +37,7 @@ VISTAS = (("horno", "Horno\n→ olla", "horno", "Horno (EAF) → olla: cálculo 
           ("horno3d", "Horno 3D", "cubo", "Horno (EAF) → olla con la cavidad 3D de la planta, el basculado y los límites del panel"),
           ("olla", "Olla →\ndistrib.", "olla", "Olla → distribuidor: válvula deslizante y contrapresión del distribuidor"))
 NOMBRE_VISTA = {"horno": "Horno (EAF) → olla", "horno3d": "Horno (EAF) → olla · cavidad 3D", "olla": "Olla → distribuidor"}
-AJUSTES = (NOMBRE_APP, f"{NOMBRE_APP}-estudio")
+AJUSTES = (NOMBRE_APP, f"{NOMBRE_APP}-estudio")     # el nombre de los ajustes guardados no cambia
 
 
 class _Plegable(QObject):
@@ -485,7 +484,7 @@ def cambiar_tema(ventana: VentanaEstudio, nombre: str) -> VentanaEstudio:
 
 
 def probar_ventana(nombre_tema: str = "oscuro") -> int:
-    """Abre la interfaz «Estudio», recorre vistas y pestañas, exporta y cierra. 0 si todo funcionó."""
+    """Abre la ventana, recorre vistas y pestañas, exporta y cierra. 0 si todo funcionó."""
     import tempfile
     import time
 
@@ -513,12 +512,12 @@ def probar_ventana(nombre_tema: str = "oscuro") -> int:
         v.close()
         qapp.processEvents()
     except Exception as error:  # noqa: BLE001
-        print(f"  NO: la interfaz «Estudio» falló: {type(error).__name__}: {error}")
+        print(f"  NO: la ventana falló: {type(error).__name__}: {error}")
         return 1
     if not icono:
         print("  NO: el icono no se pudo dibujar")
         return 1
-    print(f"  ok  «Estudio» ({nombre_tema}) abierta en {apertura:.1f} s, calculada (horno {tiempos[0]:.0f} s; horno 3D "
+    print(f"  ok  ventana ({nombre_tema}) abierta en {apertura:.1f} s, calculada (horno {tiempos[0]:.0f} s; horno 3D "
           f"{tiempos[1]:.0f} s; olla {tiempos[2] / 60:.0f} min), exportada y cerrada")
     return 0
 

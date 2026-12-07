@@ -17,6 +17,7 @@ se diga lo contrario.
 | Icono (N3) | El reloj de arena, en la paleta de «Plano» con fondo oscuro; los demás, archivados (2026-11-24) |
 | Versión (N4) | 0.2.0-preliminar; en adelante se sube según los cambios, sin consulta (2026-11-24) |
 | Estilo de documentos (N5) | Este repositorio se suma a la lista de proyectos (2026-11-24) |
+| Ventana (N8) | «Estudio» reemplaza a la ventana de tablero, con el tema oscuro por omisión (2026-12-07) |
 
 ## Decisiones abiertas de este repositorio
 
@@ -26,10 +27,6 @@ se diga lo contrario.
 - **N7. Estilo de documentos en los demás repositorios.** Este repositorio ya figura en la lista de
   `docs/estilo-de-documentos.md`; falta el mismo cambio en Slide-Gate-Wear-Model, Ladle-Wear-Diagnosis-, LWD-EAF y Modelo-1D-TT,
   que no se modifican desde aquí.
-
-- **N8. Interfaz «Estudio».** Propuesta en [propuesta-estudio.md](propuesta-estudio.md) (`python vaciado.py --estudio`). Falta
-  decidir si reemplaza a la ventana de siempre (en ese caso, la de siempre pasaría a una rama `archivo/`), con qué tema abre la
-  primera vez (hoy, oscuro) y qué ajustar después de verla en Windows.
 
 ## Heredadas de LWD-EAF
 

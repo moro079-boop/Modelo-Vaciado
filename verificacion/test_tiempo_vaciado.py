@@ -139,15 +139,16 @@ def test_reportes(tmp_path):
 
 def test_ventana(tmp_path):
     pytest.importorskip("PySide6")
+    from modelo_vaciado.estudio.ventana import VentanaEstudio, preparar
     from modelo_vaciado.interfaz import tema
-    from modelo_vaciado.ventana import NOMBRE_APP, Ventana, aplicacion_qt, indicadores_de, preparar
+    from modelo_vaciado.ventana import NOMBRE_APP, aplicacion_qt, indicadores_de
 
     qapp = aplicacion_qt()
-    preparar(qapp)
-    assert tema.DISENO == "vaciat" and NOMBRE_APP == "TapFlow"
-    v = Ventana()
-    assert v.icono_cargado and v.horno._detallado is None       # la vista con la cavidad 3D se arma al primer uso
-    o = v.olla
+    preparar(qapp, "oscuro")
+    assert tema.DISENO == "estudio-oscuro" and NOMBRE_APP == "TapFlow"
+    v = VentanaEstudio()
+    assert v.icono_cargado and "horno3d" not in v.paginas       # la vista con la cavidad 3D se arma al primer uso
+    o = v.paginas["olla"]
     assert o.resultado.tiempo == pytest.approx(es.correr(es.nuevo("olla_distribuidor")).tiempo)
     o.campos["diametro_mm"].setValue(80.0)
     assert o.campos["area_cm2"].value() == pytest.approx(math.pi * 64 / 4 * 100 / 100, rel=1e-3)
@@ -157,10 +158,10 @@ def test_ventana(tmp_path):
     assert o.resultado.tiempo / 60 == pytest.approx(36.7, abs=0.2)
     o.destino.setCurrentIndex(o.destino.findData("llenado"))
     assert o.calcular()
-    v._elegir(1)
-    filas, estado = indicadores_de(v.pagina_actual())
+    v.elegir("olla")
+    filas, estado = indicadores_de(v.actual())
     assert filas[0][1] == o.tiempo_texto() and estado == "ok"
-    assert v.kpis[0].valor.text() == o.tiempo_texto()
+    assert v.lecturas[0][1].text() == o.tiempo_texto()
     assert "Tiempo de vaciado" in v.resumen_texto()
     v.copiar_resumen()
     assert "TapFlow" in qapp.clipboard().text()
@@ -168,21 +169,21 @@ def test_ventana(tmp_path):
 
     ajustes = QSettings(str(tmp_path / "ajustes.ini"), QSettings.Format.IniFormat)
     v.recordar(ajustes)
-    v._elegir(0)
+    v.elegir("horno")
     v.restaurar(ajustes)
-    assert v._actual() == 1
+    assert v._clave == "olla"
     # la vista con la cavidad 3D: el resultado viejo se marca al cambiar un dato y se limpia al calcular
-    v._elegir(0)
-    v.horno.elegir(1)
-    d = v.horno.detallado
-    assert d.resultado is not None and v.horno.actual is d
+    v.elegir("horno3d")
+    d = v.paginas["horno3d"]
+    assert d.resultado is not None and v.actual() is d
     d.diametro.setValue(220.0)
-    assert d.esta_obsoleto and indicadores_de(v.horno)[1] == "obsoleto"
+    assert d.esta_obsoleto and indicadores_de(d)[1] == "obsoleto"
+    assert v.lecturas[0][1].objectName() == "LecturaObsoleta"
     assert d.calcular() and not d.esta_obsoleto
     v.close()
-    v = Ventana(RAIZ / "ejemplos" / "olla_distribuidor" / "03_abertura_60.json")
-    assert v._actual() == 1 and v.olla.campos["abertura_pct"].value() == 60.0
-    h = v.horno.directo
+    v = VentanaEstudio(RAIZ / "ejemplos" / "olla_distribuidor" / "03_abertura_60.json")
+    assert v._clave == "olla" and v.paginas["olla"].campos["abertura_pct"].value() == 60.0
+    h = v.paginas["horno"]
     h.definir_paso.setCurrentIndex(h.definir_paso.findData("area"))
     h.campos["area_cm2"].setValue(400.0)
     assert h.calcular() and h.escenario()["paso"] == {"area_cm2": 400.0}
@@ -194,8 +195,8 @@ def test_ventana(tmp_path):
         assert (tmp_path / f"h.{ext}").stat().st_size > 500
     h.campos["acero_final_t"].setValue(600.0)
     assert not h.calcular() and "No se pudo calcular" in h.avisos.text()
-    v._elegir(0)
-    assert indicadores_de(v.horno)[1] == "error"
+    v.elegir("horno")
+    assert indicadores_de(v.actual())[1] == "error"
     v.close()
 
 

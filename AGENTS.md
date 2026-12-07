@@ -35,5 +35,6 @@ Programa que estima el tiempo que tarda un recipiente de acero líquido en vacia
 - No incluyas cachés, credenciales, entornos ni reportes generados en commits. Las figuras de `docs/figuras/` sí se versionan.
 - La versión vive sólo en `modelo_vaciado/__init__.py` y se sube con cada cambio que lo amerite, según `docs/versiones.md`
   (decisión del usuario del 2026-11-24). No cambies la visibilidad del repositorio por iniciativa propia.
-- El programa se llama TapFlow y tiene un solo diseño (`docs/disenos.md`). La rama `archivo/disenos-iniciales` guarda la
-  primera propuesta como historial: no se fusiona ni se desarrolla.
+- El programa se llama TapFlow. Su ventana es «Estudio» (`modelo_vaciado/estudio/`, `docs/interfaz.md`), con tema oscuro por
+  omisión y claro (decisión del usuario del 2026-12-07). Las ramas `archivo/disenos-iniciales` y `archivo/ventana-tablero`
+  guardan los diseños anteriores como historial: no se fusionan ni se desarrollan.

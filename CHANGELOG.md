@@ -4,6 +4,24 @@ Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidenci
 
 ## 2026-12-07
 
+### MV-009: «Estudio» pasa a ser la ventana de TapFlow, con tema oscuro por omisión
+
+- Motivo: decisión del usuario del 2026-12-07 sobre la propuesta MV-008: «Estudio» reemplaza a la ventana de tablero, con el tema
+  oscuro.
+- Resultado: `python vaciado.py` abre «Estudio» (el último tema usado; oscuro la primera vez; `--tema claro` para el claro;
+  `--estudio` se sigue aceptando). Se retiraron de `ventana.py` la ventana de tablero, su página del horno con dos vistas y sus
+  indicadores; quedan las piezas comunes (aplicación de Qt, lienzo, página del horno con cavidad 3D, cifras de una página,
+  precalentado). La ventana de tablero queda en la rama `archivo/ventana-tablero` (commit `e7ff772`) y sus capturas en
+  `docs/historial/ventana-tablero/`. `docs/propuesta-estudio.md` pasa a `docs/interfaz.md`; `herramientas/capturas.py` sólo
+  captura «Estudio».
+- Pruebas: `test_ventana` de `test_tiempo_vaciado.py` y de `test_vaciado_modelo.py` usan la ventana nueva y comprueban lo mismo
+  que antes (cálculo en vivo, estados, cifras de cabecera, sesión, vista 3D desactualizada, exportaciones, escenario fuera de
+  alcance); la página de la secuencia se prueba suelta, como antes.
+- Versión: sigue en 0.3.0-preliminar (no publicada). Impacto numérico: ninguno.
+- Verificación (Linux, Python 3.13, PySide6 6.12 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`:
+  `50 passed`; `ruff check .`: limpio; `python vaciado.py --probar-ventana --tema oscuro` y `--tema claro`: «ok». Capturas
+  regeneradas.
+
 ### MV-008: Propuesta de interfaz «Estudio», con tema oscuro y claro (versión 0.3.0-preliminar)
 
 - Motivo: pedido del usuario del 2026-12-07: una interfaz nueva que dé énfasis a las gráficas, con estilo y organización de las

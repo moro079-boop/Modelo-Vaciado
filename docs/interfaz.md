@@ -1,9 +1,8 @@
-# Propuesta de interfaz «Estudio»
+# Interfaz de TapFlow: «Estudio»
 
-Este documento describe la interfaz «Estudio», una propuesta de ventana para TapFlow que da el mayor espacio a las gráficas, con
-una organización tomada de las aplicaciones de oficina (cinta de comandos, pestañas de hoja, barra de estado) y de las de diseño
-(paneles acoplados, riel de herramientas, rótulos que se arrastran), en tema oscuro y claro. Funciona con los mismos cálculos y
-las mismas páginas que la ventana de siempre, que sigue siendo la que abre por omisión.
+Este documento describe la ventana de TapFlow, «Estudio», que da el mayor espacio a las gráficas con una organización tomada de
+las aplicaciones de oficina (cinta de comandos, pestañas de hoja, barra de estado) y de las de diseño (paneles acoplados, riel de
+herramientas, rótulos que se arrastran). Tiene tema oscuro, con el que abre la primera vez, y tema claro.
 
 ## 1. Organización de la ventana
 
@@ -43,7 +42,7 @@ Los dos temas comparten el azul de TapFlow como acento y el ámbar como color de
 
 | Tema | Cromo y paneles | Lienzo | Uso previsto |
 |---|---|---|---|
-| Oscuro | Gris carbón (#1B1B1D a #2C2C30) | #1A1A1C | Salas de control y sesiones largas |
+| Oscuro (por omisión) | Gris carbón (#1B1B1D a #2C2C30) | #1A1A1C | Salas de control y sesiones largas |
 | Claro | Gris perla y cinta blanca (#E9E9EB, #FAFAFA) | Blanco | Oficina, capturas e informes |
 
 En los dos, la primera serie de cada gráfica va en el color de acento, los ejes se abren por arriba y por la derecha y su trazo es
@@ -60,7 +59,7 @@ Ctrl+Shift+T, y la ventana se reconstruye con los mismos datos, la misma vista y
 
 ## 5. Capturas
 
-Capturas sin pantalla, regeneradas con `python -m herramientas.capturas --estudio`:
+Capturas sin pantalla, regeneradas con `python -m herramientas.capturas`:
 
 | Vista | Oscuro | Claro |
 |---|---|---|
@@ -77,7 +76,7 @@ Capturas sin pantalla, regeneradas con `python -m herramientas.capturas --estudi
 
 ## 6. Software
 
-La propuesta vive en `modelo_vaciado/estudio/` y reacomoda las páginas existentes sin duplicar su lógica.
+La ventana vive en `modelo_vaciado/estudio/` y reparte las partes de las páginas de cálculo sin duplicar su lógica.
 
 | Módulo | Contenido |
 |---|---|
@@ -89,10 +88,10 @@ La propuesta vive en `modelo_vaciado/estudio/` y reacomoda las páginas existent
 Uso:
 
 ```text
-python vaciado.py --estudio                     interfaz «Estudio» (el último tema usado; oscuro la primera vez)
-python vaciado.py --estudio --tema claro        con el tema claro
-python vaciado.py --estudio escenario.json      con ese escenario
-python vaciado.py --estudio --probar-ventana    comprobación de la interfaz y de las exportaciones
+python vaciado.py                       ventana (el último tema usado; oscuro la primera vez)
+python vaciado.py --tema claro          con el tema claro
+python vaciado.py escenario.json        con ese escenario
+python vaciado.py --probar-ventana      comprobación de la ventana y de las exportaciones
 ```
 
 Las pruebas están en `verificacion/test_estudio.py`.
