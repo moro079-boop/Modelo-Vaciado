@@ -57,7 +57,23 @@ Ctrl+Shift+T, y la ventana se reconstruye con los mismos datos, la misma vista y
   paneles que se reacomodan. La ventana recuerda el tema, el tamaño, la posición de los paneles, la cinta y la vista entre
   sesiones.
 
-## 5. Capturas
+## 5. Vista 3D del horno
+
+La vista «Horno 3D» abre en la pestaña «Vista 3D»: el horno de la planta en tres dimensiones y la animación de su vaciado.
+
+- **Representación:** la cavidad se dibuja cortada por el plano del eje, con la mitad trasera de la pared en malla translúcida, el
+  contorno del corte, el baño con su superficie libre y su cara en el corte, la piquera, el chorro y una olla esquemática. La
+  cavidad del cálculo guarda el ancho por capa y por columna; el dibujo la supone simétrica respecto del eje. Por ello la vista es
+  representativa: la forma exacta en planta la usa el cálculo, no el dibujo.
+- **Animación:** recorre el resultado del cálculo en el tiempo. El baño baja con la masa, el horno bascula con el ángulo, el
+  grosor del chorro sigue al caudal y la olla se llena con el acero vaciado. Se reproduce a × 10, × 30, × 60 o × 120 del tiempo
+  real, se pausa con Espacio y el deslizador lleva a cualquier instante; la línea de la derecha da el tiempo, la masa, el ángulo y
+  el caudal. Se gira arrastrando con el ratón.
+- **Datos:** al cambiar un dato del panel «Propiedades» (tonelaje, diámetro, desgaste, forma de bascular…) la vista se recalcula
+  sola 700 ms después del último cambio; la animación toma el resultado nuevo y vuelve al inicio, de modo que su duración y su
+  tonelaje siguen a los datos. La cinta tiene los comandos «Reproducir» y «Al inicio» en la pestaña Análisis.
+
+## 6. Capturas
 
 Capturas sin pantalla, regeneradas con `python -m herramientas.capturas`:
 
@@ -66,7 +82,8 @@ Capturas sin pantalla, regeneradas con `python -m herramientas.capturas`:
 | Horno → olla, Vaciado | [captura](figuras/estudio/oscuro_horno.png) | [captura](figuras/estudio/claro_horno.png) |
 | Horno → olla, Esquema | [captura](figuras/estudio/oscuro_horno_esquema.png) | [captura](figuras/estudio/claro_horno_esquema.png) |
 | Olla → distribuidor | [captura](figuras/estudio/oscuro_olla.png) | [captura](figuras/estudio/claro_olla.png) |
-| Horno 3D | [captura](figuras/estudio/oscuro_horno3d.png) | [captura](figuras/estudio/claro_horno3d.png) |
+| Horno 3D, vista 3D a media colada | [captura](figuras/estudio/oscuro_horno3d.png) | [captura](figuras/estudio/claro_horno3d.png) |
+| Horno 3D, series de la colada | [captura](figuras/estudio/oscuro_horno3d_colada.png) | [captura](figuras/estudio/claro_horno3d_colada.png) |
 | Cinta plegada, sin panel de resultado | [captura](figuras/estudio/oscuro_horno_cinta_plegada.png) | [captura](figuras/estudio/claro_horno_cinta_plegada.png) |
 | Pestaña Análisis a 1 280 × 720 | [captura](figuras/estudio/oscuro_analisis_1280x720.png) | [captura](figuras/estudio/claro_analisis_1280x720.png) |
 
@@ -74,7 +91,7 @@ Capturas sin pantalla, regeneradas con `python -m herramientas.capturas`:
 
 ![Estudio, tema claro](figuras/estudio/claro_olla.png)
 
-## 6. Software
+## 7. Software
 
 La ventana vive en `modelo_vaciado/estudio/` y reparte las partes de las páginas de cálculo sin duplicar su lógica.
 
@@ -84,6 +101,8 @@ La ventana vive en `modelo_vaciado/estudio/` y reparte las partes de las página
 | `estudio/cinta.py` | Cinta de comandos: pestañas, grupos, botones grandes y pequeños, plegado |
 | `estudio/temas.py` | Temas oscuro y claro y su hoja de estilo |
 | `estudio/iconos.py` | Iconos de trazo fino dibujados con Qt y el icono de TapFlow en los colores del tema |
+| `vista3d.py` | Malla del horno, superficie del baño, cara del corte y dibujo 3D con Matplotlib, sin Qt |
+| `ventana_3d.py` | Pestaña «Vista 3D»: lienzo 3D, reproducción, velocidad y deslizador |
 
 Uso:
 
@@ -94,4 +113,4 @@ python vaciado.py escenario.json        con ese escenario
 python vaciado.py --probar-ventana      comprobación de la ventana y de las exportaciones
 ```
 
-Las pruebas están en `verificacion/test_estudio.py`.
+Las pruebas están en `verificacion/test_estudio.py` y `verificacion/test_vista3d.py`.

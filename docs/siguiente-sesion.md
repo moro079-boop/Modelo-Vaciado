@@ -1,12 +1,15 @@
 # Por dónde continuar
 
-Estado al 2026-12-07 (MV-009, versión 0.3.0-preliminar). Este documento se actualiza al final de cada sesión.
+Estado al 2026-12-07 (MV-010, versión 0.4.0-preliminar). Este documento se actualiza al final de cada sesión.
 
 **En corto:** TapFlow estima el tiempo de vaciado en dos escenarios, horno (EAF) → olla y olla → distribuidor, con un cálculo
 directo a partir de las variables del usuario y, en el horno, el cálculo detallado con la cavidad 3D. Diseño, icono y nombre
 están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada en la rama `archivo/disenos-iniciales`.
 
 ## Dónde estamos
+
+- **Vista 3D del horno (MV-010):** pestaña «Vista 3D» de «Horno 3D», con la animación del vaciado que sigue al cálculo
+  ([interfaz.md](interfaz.md) §5).
 
 - **Ventana «Estudio» (MV-008, MV-009):** `python vaciado.py [--tema claro]`; cinta, riel de vistas, gráficas al centro y
   paneles acoplados, en tema oscuro (por omisión) y claro ([interfaz.md](interfaz.md)).
@@ -22,16 +25,17 @@ están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada
 
 ```text
 python -m pytest verificacion -q -p no:cacheprovider
-50 passed
+54 passed
 ```
 
 - **Documento de integración:** `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx` (MV-007), generado con la plantilla de Word; falta abrirlo en Word y actualizar campos.
 
 ## Lo siguiente
 
-1. Abrir la ventana y el ejecutable en un escritorio de Windows (artefacto de la CI) y revisar el escalado a 125–200 %.
-2. Conseguir tiempos de vaciado medidos del horno y de la olla, con el peso vaciado y el diámetro del orificio, para fijar los
+1. Ver la animación 3D en un escritorio de Windows y decidir si su fluidez basta.
+2. Abrir la ventana y el ejecutable en un escritorio de Windows (artefacto de la CI) y revisar el escalado a 125–200 %.
+3. Conseguir tiempos de vaciado medidos del horno y de la olla, con el peso vaciado y el diámetro del orificio, para fijar los
    coeficientes de descarga (fases 5 y 6 de [proyecto.md](proyecto.md)).
-3. Refinar el cálculo directo: tabla volumen–altura dada por el usuario (CSV), basculado simple en el horno, crecimiento del
+4. Refinar el cálculo directo: tabla volumen–altura dada por el usuario (CSV), basculado simple en el horno, crecimiento del
    orificio durante el vaciado.
-4. Más adelante: el distribuidor → moldes como tercer escenario (el modelo ya existe en `colada_continua.py`).
+5. Más adelante: el distribuidor → moldes como tercer escenario (el modelo ya existe en `colada_continua.py`).

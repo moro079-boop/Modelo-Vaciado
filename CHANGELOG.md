@@ -4,6 +4,29 @@ Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidenci
 
 ## 2026-12-07
 
+### MV-010: Vista 3D del horno y animación del vaciado (versión 0.4.0-preliminar)
+
+- Motivo: pedido del usuario del 2026-12-07: en la vista «Horno 3D», una vista representativa del horno en 3D y la animación de
+  cómo se vacía, cuya velocidad y tonelaje cambien con las variables del usuario.
+- Resultado:
+  - `modelo_vaciado/vista3d.py` (nuevo, sin Qt): malla reducida de la cavidad (ancho por capa y columna, supuesta simétrica
+    respecto del eje), superficie libre del baño y cara del corte para una masa y un ángulo, y el dibujo con Matplotlib: horno
+    cortado por el eje, baño, piquera, chorro con grosor según el caudal y olla esquemática que se llena.
+  - `modelo_vaciado/ventana_3d.py` (nuevo): pestaña «Vista 3D», primera de la vista del horno con cavidad 3D; reproducción a
+    × 10, × 30, × 60 o × 120, pausa con Espacio, deslizador, lectura de tiempo, masa, ángulo y caudal; conserva el giro del
+    usuario; se detiene al ocultarse.
+  - La vista con la cavidad 3D se recalcula sola 700 ms después del último cambio de un dato (antes esperaba a F5); el resultado
+    sigue marcado como desactualizado mientras tanto. La animación toma cada resultado nuevo y vuelve al inicio.
+  - Cinta, pestaña Análisis: grupo «Animación 3D» (Reproducir, Al inicio), activo sólo en la vista 3D.
+- Medido (Linux, sin pantalla): un cuadro de la animación tarda unos 50 ms; con un paso de 80 ms, a × 30 avanzan unos 60 s de
+  colada por cada 2 s de reloj.
+- Versión 0.4.0-preliminar: se agrega una vista. Impacto numérico: ninguno (la vista sólo dibuja el resultado del cálculo).
+- Verificación (Linux, Python 3.13, PySide6 6.12 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`:
+  `54 passed` (en serie y con `-n 4`); `ruff check .`: limpio; `python vaciado.py --probar-ventana --tema oscuro` y
+  `--tema claro`: «ok». Capturas regeneradas. **No se ha visto en un escritorio de Windows**, donde importa la fluidez.
+- Pendientes: ver la animación en Windows y decidir si hace falta más fluidez (un motor 3D con aceleración gráfica sería una
+  dependencia nueva); la forma en planta del dibujo es simétrica por construcción.
+
 ### MV-009: «Estudio» pasa a ser la ventana de TapFlow, con tema oscuro por omisión
 
 - Motivo: decisión del usuario del 2026-12-07 sobre la propuesta MV-008: «Estudio» reemplaza a la ventana de tablero, con el tema

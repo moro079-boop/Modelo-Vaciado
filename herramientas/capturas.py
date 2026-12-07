@@ -1,6 +1,7 @@
 """Capturas de la ventana sin pantalla, en sus dos temas: ``python -m herramientas.capturas``.
 
-Escribe en ``docs/figuras/estudio/`` las vistas del horno (cálculo directo, esquema y cavidad 3D) y de la olla a 1 440 × 880, la
+Escribe en ``docs/figuras/estudio/`` las vistas del horno (cálculo directo, esquema, vista 3D a media colada y series de la
+cavidad 3D) y de la olla a 1 440 × 880, la
 cinta plegada y la pestaña «Análisis» a 1 280 × 720 (la pantalla más pequeña que se considera).
 """
 
@@ -49,7 +50,12 @@ def estudio() -> int:
         v.elegir("olla")
         foto("olla")
         v.elegir("horno3d")
+        vista = v.actual().vista3d
+        vista.ir_a(vista._duracion() * 0.45)              # la animación a media colada
         foto("horno3d")
+        v.actual().pestanas.setCurrentIndex(1)
+        foto("horno3d_colada")
+        v.actual().pestanas.setCurrentIndex(0)
         v.elegir("horno")
         v.cinta.plegar(True)
         v.panel_resultado.hide()

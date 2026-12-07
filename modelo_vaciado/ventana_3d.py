@@ -1,0 +1,157 @@
+"""Pestaña «Vista 3D» de la página del horno con cavidad 3D: el horno cortado en 3D y la animación de su vaciado (PySide6).
+
+La animación recorre el resultado del cálculo (masa, ángulo, caudal en el tiempo): el baño baja, el horno bascula, el chorro sigue
+al caudal y la olla se llena. Cada vez que el cálculo cambia (otro tonelaje, otro diámetro, otra forma de bascular…), la
+animación toma el resultado nuevo y vuelve a empezar, de modo que su ritmo y su tonelaje siguen a los datos. La velocidad de
+reproducción es un múltiplo del tiempo real; el deslizador lleva a cualquier instante. Se gira con el ratón (arrastrar) y se
+acerca con la rueda.
+"""
+
+from __future__ import annotations
+
+import matplotlib
+import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSlider, QToolButton, QVBoxLayout, QWidget
+
+from . import vista3d as v3
+from .interfaz import tema
+
+PASO_MS = 80                                      # cada cuánto avanza la animación (ms de reloj)
+VELOCIDADES = (("× 10", 10), ("× 30", 30), ("× 60", 60), ("× 120", 120))
+
+
+def colores() -> dict:
+    P = tema.PALETA
+    return {"pared": P["TEXTO_3"], "corte": P["TEXTO"], "acero": P["ACERO_LIQUIDO"], "acero_corte": P.get("ACERO_CORTE", "#D9822B"),
+            "piso": P.get("HACHURA", "#B39560")}
+
+
+class Lienzo3D(FigureCanvasQTAgg):
+    def __init__(self):
+        with matplotlib.rc_context(tema.estilo_matplotlib()):
+            self.figura = Figure(figsize=(8, 5))
+            self.ejes = self.figura.add_subplot(projection="3d")
+        self.figura.subplots_adjust(0, 0, 1, 1)
+        super().__init__(self.figura)
+        self.ejes.set_facecolor(tema.PALETA["PAPEL"])
+        self.elevacion, self.azimut = 22.0, -58.0
+
+
+class Vista3D(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.resultado = None
+        self.malla: v3.MallaHorno | None = None
+        self._i = 0
+        self._t = 0.0
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(4)
+        self.lienzo = Lienzo3D()
+        v.addWidget(self.lienzo, 1)
+        fila = QHBoxLayout()
+        fila.setContentsMargins(8, 0, 8, 4)
+        self.boton = QToolButton()
+        self.boton.setText("▶")
+        self.boton.setToolTip("Reproducir o pausar el vaciado (Espacio)")
+        self.boton.clicked.connect(self.alternar)
+        self.boton.setShortcut(Qt.Key.Key_Space)
+        fila.addWidget(self.boton)
+        self.inicio = QToolButton()
+        self.inicio.setText("⏮")
+        self.inicio.setToolTip("Volver al inicio de la colada")
+        self.inicio.clicked.connect(lambda: self.ir_a(0.0))
+        fila.addWidget(self.inicio)
+        self.deslizador = QSlider(Qt.Orientation.Horizontal)
+        self.deslizador.setRange(0, 1000)
+        self.deslizador.sliderMoved.connect(lambda k: self.ir_a(k / 1000 * self._duracion()))
+        fila.addWidget(self.deslizador, 1)
+        self.velocidad = QComboBox()
+        for texto, factor in VELOCIDADES:
+            self.velocidad.addItem(texto, factor)
+        self.velocidad.setCurrentIndex(1)
+        self.velocidad.setToolTip("Velocidad de reproducción respecto del tiempo real")
+        fila.addWidget(self.velocidad)
+        self.rotulo = QLabel("—")
+        self.rotulo.setMinimumWidth(360)
+        fila.addWidget(self.rotulo)
+        v.addLayout(fila)
+        self.reloj = QTimer(self)
+        self.reloj.setInterval(PASO_MS)
+        self.reloj.timeout.connect(self._avanzar)
+
+    # -- datos ---------------------------------------------------------------------------------------------------------------
+    def poner(self, resultado, malla: v3.MallaHorno) -> None:
+        """Un resultado nuevo: la animación vuelve al inicio y sigue reproduciéndose si lo estaba."""
+        self.resultado, self.malla = resultado, malla
+        self.ir_a(0.0)
+
+    def _duracion(self) -> float:
+        return float(self.resultado.t[-1]) if self.resultado is not None else 0.0
+
+    @property
+    def reproduciendo(self) -> bool:
+        return self.reloj.isActive()
+
+    def alternar(self):
+        if self.reproduciendo:
+            self.reloj.stop()
+            self.boton.setText("▶")
+        elif self.resultado is not None:
+            if self._t >= self._duracion():
+                self._t = 0.0
+            self.reloj.start()
+            self.boton.setText("❚❚")
+
+    def detener(self):
+        self.reloj.stop()
+        self.boton.setText("▶")
+
+    def ir_a(self, t: float) -> None:
+        if self.resultado is None:
+            return
+        self._t = min(max(t, 0.0), self._duracion())
+        self._i = int(np.searchsorted(self.resultado.t, self._t))
+        self._i = min(self._i, len(self.resultado.t) - 1)
+        self.dibujar()
+
+    def _avanzar(self):
+        self._t += PASO_MS / 1000.0 * float(self.velocidad.currentData())
+        if self._t >= self._duracion():
+            self._t = self._duracion()
+            self.detener()
+        self.ir_a(self._t)
+
+    # -- dibujo --------------------------------------------------------------------------------------------------------------
+    def estado(self) -> v3.Estado:
+        return v3.estado_de(self.resultado, self._i)
+
+    def dibujar(self) -> None:
+        if self.resultado is None or self.malla is None:
+            return
+        ax = self.lienzo.ejes
+        if self._dibujado():
+            self.lienzo.elevacion, self.lienzo.azimut = ax.elev, ax.azim        # conserva el giro que haya hecho el usuario
+        e = self.estado()
+        v3.dibujar(ax, self.malla, e, colores())
+        ax.view_init(elev=self.lienzo.elevacion, azim=self.lienzo.azimut)
+        self.lienzo.draw_idle()
+        d = self._duracion()
+        self.deslizador.blockSignals(True)
+        self.deslizador.setValue(int(round(1000 * self._t / d)) if d > 0 else 0)
+        self.deslizador.blockSignals(False)
+        self.rotulo.setText(f"{int(e.t // 60)}:{int(e.t % 60):02d} de {int(d // 60)}:{int(d % 60):02d} min   ·   {e.masa:.0f} t en el horno"
+                            f"   ·   {e.angulo:.1f}°   ·   {e.caudal * 60:.1f} t/min")
+
+    def hideEvent(self, evento):
+        try:
+            self.detener()                  # fuera de la vista, la animación no gasta
+        except RuntimeError:                # al cerrar el programa, el botón puede haberse destruido antes
+            pass
+        super().hideEvent(evento)
+
+    def _dibujado(self) -> bool:
+        return bool(self.lienzo.ejes.collections or self.lienzo.ejes.lines)
