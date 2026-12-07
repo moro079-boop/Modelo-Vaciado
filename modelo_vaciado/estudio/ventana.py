@@ -170,7 +170,7 @@ class VentanaEstudio(QMainWindow):
         for w in (pagina.botones_archivo, pagina.pie, pagina.titular, pagina.rotulo_titular):
             w.hide()
         if hasattr(pagina, "obsoleto"):
-            pagina.obsoleto.setText("Datos cambiados: F5 para recalcular.")
+            pagina.obsoleto.setText("Datos cambiados: se recalcula en un momento.")
         for columna in (pagina.columna_datos, pagina.columna_resultado):
             columna.setMinimumWidth(0)
             columna.setMaximumWidth(16777215)
@@ -202,8 +202,8 @@ class VentanaEstudio(QMainWindow):
 
         inicio = c.pagina("Inicio")
         g = inicio.grupo("Cálculo")
-        g.grande(A("calcular", "Calcular", "calcular", "Calcula el tiempo de vaciado con los datos de «Propiedades». El cálculo "
-                   "directo se actualiza solo al cambiar un dato.", lambda: self.actual().calcular(), "F5"))
+        g.grande(A("calcular", "Calcular", "calcular", "Calcula ya el tiempo de vaciado con los datos de «Propiedades» (sin esperar "
+                   "al recálculo automático).", lambda: self.actual().calcular(), "F5"))
         g.pequenos([A("restablecer", "Restablecer", "restablecer", "Vuelve a los valores con que abre el escenario.",
                       self._restablecer)])
         g = inicio.grupo("Escenario")
@@ -232,6 +232,11 @@ class VentanaEstudio(QMainWindow):
         g.grande(A("sensibilidad", "Sensibilidad", "sensibilidad", "Tiempo de vaciado al variar el diámetro del orificio y el "
                    "coeficiente de descarga.", self._sensibilidad))
         g.grande(A("mapas", "Mapas", "mapas", "Horno 3D: tiempo a ángulo fijo y a lo largo de la vida de la piquera.", self._mapas))
+        g = analisis.grupo("Animación 3D")
+        g.grande(A("reproducir", "Reproducir", "calcular", "Horno 3D: reproduce o pausa la animación del vaciado (Espacio en la "
+                   "pestaña «Vista 3D»).", self._reproducir))
+        g.pequenos([A("al_inicio", "Al inicio", "restablecer", "Horno 3D: lleva la animación al inicio de la colada.",
+                      self._al_inicio)])
 
         vista = c.pagina("Vista")
         g = vista.grupo("Tema")
@@ -325,7 +330,8 @@ class VentanaEstudio(QMainWindow):
         directo = isinstance(self.actual(), PaginaTiempo)
         self.acciones["sensibilidad"].setEnabled(directo)
         self.acciones["restablecer"].setEnabled(directo)
-        self.acciones["mapas"].setEnabled(not directo)
+        for clave in ("mapas", "reproducir", "al_inicio"):
+            self.acciones[clave].setEnabled(not directo)
         self._actualizar_lectura()
 
     def _actualizar_lectura(self):
@@ -372,6 +378,16 @@ class VentanaEstudio(QMainWindow):
         if isinstance(self.actual(), PaginaHorno):
             self._ir_a_pestana("Mapas")
             self.actual().calcular_mapas()
+
+    def _reproducir(self):
+        if isinstance(self.actual(), PaginaHorno):
+            self._ir_a_pestana("Vista 3D")
+            self.actual().vista3d.alternar()
+
+    def _al_inicio(self):
+        if isinstance(self.actual(), PaginaHorno):
+            self._ir_a_pestana("Vista 3D")
+            self.actual().vista3d.ir_a(0.0)
 
     def ejecutar_comando(self, texto: str) -> bool:
         t = texto.strip().lower()
@@ -438,7 +454,7 @@ class VentanaEstudio(QMainWindow):
 
 GUIA = """<b>Cómo se usa</b><br>
 1. Elija la vista en el riel de la izquierda: horno → olla, horno con su cavidad 3D, u olla → distribuidor.<br>
-2. Cambie los datos en el panel «Propiedades». El cálculo directo se actualiza solo; la vista 3D, con F5.<br>
+2. Cambie los datos en el panel «Propiedades». El resultado se actualiza solo (en la vista 3D, casi un segundo después).<br>
 3. Lea el resultado en la línea de cifras de arriba y el detalle en el panel «Resultado».<br><br>
 <b>Datos</b><br>
 Arrastre el rótulo de un dato a izquierda o derecha para cambiar su valor (con Mayúsculas, de diez en diez; con Ctrl, de décima

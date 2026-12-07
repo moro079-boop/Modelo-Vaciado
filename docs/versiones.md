@@ -20,3 +20,4 @@ La versión se sube con cada cambio que lo amerite según este esquema (decisió
 | 0.1.0-preliminar | EAF-065 a EAF-069 (LWD-EAF), MV-001 | Modelo del horno con cavidad 3D, olla, válvula, distribuidor, moldes y secuencia; trasladado a este repositorio |
 | 0.2.0-preliminar | MV-002 a MV-005 | Cálculo directo con las variables del usuario; dos escenarios (horno → olla y olla → distribuidor); formato de escenario `modelo_vaciado.escenario/1`; programa TapFlow con su diseño, icono y optimizaciones de la ventana |
 | 0.3.0-preliminar | MV-008 | Interfaz «Estudio» (propuesta), con tema oscuro y claro, junto a la ventana de siempre |
+| 0.4.0-preliminar | MV-010 | Vista 3D del horno con la animación del vaciado; recálculo automático de la vista con la cavidad 3D |

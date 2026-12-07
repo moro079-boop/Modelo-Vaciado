@@ -87,6 +87,12 @@ class PaginaHorno(QWidget):
         self.comparados: list = []          # (nombre, Resultado)
         self.observadores: list = []        # funciones que reciben la página tras cada cálculo (indicadores de la cabecera)
         self.esta_obsoleto = False
+        from PySide6.QtCore import QTimer
+
+        self._reloj = QTimer(self)            # recálculo 700 ms después del último cambio (el cálculo tarda unos 0,6 s)
+        self._reloj.setSingleShot(True)
+        self._reloj.setInterval(700)
+        self._reloj.timeout.connect(self.calcular)
         self._cargando = False
         self._armar()
         if ruta_escenario:
@@ -176,6 +182,13 @@ class PaginaHorno(QWidget):
 
         # centro: pestañas
         self.pestanas = QTabWidget()
+        from .ventana_3d import Vista3D
+
+        self.vista3d = Vista3D()
+        self._malla3d = (None, None)            # (clave, MallaHorno)
+        self._vista3d_sucia = True
+        self.pestanas.addTab(self.vista3d, "Vista 3D")
+        self.pestanas.currentChanged.connect(lambda _i: self._actualizar_vista3d())
         self.lienzo_colada = Lienzo(2, 2)
         self.pestanas.addTab(con_barra(self.lienzo_colada), "Colada")
         corte = QWidget()
@@ -212,7 +225,7 @@ class PaginaHorno(QWidget):
         dv = QVBoxLayout(der)
         self.titular = QLabel("—")
         self.titular.setObjectName("Titular")
-        self.obsoleto = QLabel("Datos cambiados: pulse «Calcular» (F5) para actualizar el resultado.")
+        self.obsoleto = QLabel("Datos cambiados: se recalcula en un momento (F5 para hacerlo ya).")
         self.obsoleto.setObjectName("Obsoleto")
         self.obsoleto.setWordWrap(True)
         self.obsoleto.hide()
@@ -251,8 +264,8 @@ class PaginaHorno(QWidget):
             w.currentIndexChanged.connect(self._habilitar)
         self.instantaneo.toggled.connect(self._habilitar)
         self._habilitar()
-        # un resultado que ya no corresponde a los datos en pantalla se marca (el cálculo con la cavidad tarda ~0,6 s: no se
-        # recalcula en cada cambio, como sí la página del cálculo directo)
+        # un resultado que ya no corresponde a los datos en pantalla se marca y se recalcula 700 ms después del último cambio
+        # (el cálculo con la cavidad tarda unos 0,6 s; la página del cálculo directo espera 250 ms)
         for w in (self.acero_inicial, self.acero_final, self.escoria, self.pared, self.piso, self.diametro, self.acortamiento,
                   self.cd, self.k_entrada, self.rugosidad, self.viscosidad, self.angulo_fijo, self.velocidad):
             w.valueChanged.connect(self._marcar_obsoleto)
@@ -266,6 +279,7 @@ class PaginaHorno(QWidget):
             return
         self.obsoleto.show()
         self.esta_obsoleto = True
+        self._reloj.start()
         for f in self.observadores:
             f(self)
 
@@ -419,6 +433,7 @@ class PaginaHorno(QWidget):
 
     # -- cálculo y dibujo ---------------------------------------------------------------------------------------------------
     def calcular(self) -> bool:
+        self._reloj.stop()
         try:
             e = self.escenario()
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -449,6 +464,8 @@ class PaginaHorno(QWidget):
         self._dibujar_series(self.lienzo_colada, [(r.nombre, r)])
         self._dibujar_limites()
         self._dibujar_corte()
+        self._vista3d_sucia = True
+        self._actualizar_vista3d()
         for f in self.observadores:
             f(self)
         return True
@@ -458,6 +475,23 @@ class PaginaHorno(QWidget):
             return "—"
         t = self.resultado.tiempo
         return f"{int(t // 60)} min {int(round(t % 60)):02d} s"
+
+    def _actualizar_vista3d(self):
+        """Lleva el último resultado a la «Vista 3D» si está a la vista (la malla de la cavidad se reutiliza mientras no cambien
+        la planta, el desgaste ni la piquera)."""
+        if not self._vista3d_sucia or self.resultado is None or self.pestanas.currentWidget() is not self.vista3d:
+            return
+        from . import vista3d as v3
+        from .horno3d import niveles
+
+        e, c = self.escenario_corrido, self.resultado.contexto
+        g = e.get("desgaste", {})
+        clave = (e["planta"], g.get("pared", 0.0), g.get("piso", 0.0), c.piquera, c.diametro)
+        if self._malla3d[0] != clave:
+            cav = niveles.cavidad_de(planta_de(e["planta"]), Desgaste(g.get("pared", 0.0), g.get("piso", 0.0)))
+            self._malla3d = (clave, v3.malla_de(cav, c.piquera, c.diametro))
+        self._vista3d_sucia = False
+        self.vista3d.poner(self.resultado, self._malla3d[1])
 
     def _dibujar_series(self, lienzo: Lienzo, lista):
         with matplotlib.rc_context(tema.estilo_matplotlib()):
