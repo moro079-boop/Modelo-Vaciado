@@ -1,6 +1,6 @@
 ---
 name: empaquetar-ejecutable
-description: Obtiene el ejecutable (ZIP) de un proyecto elegido en el mismo mensaje (LWD-EAF, Modelo-Vaciado/TapFlow, Ladle-Wear-Diagnosis-, Slide-Gate-Wear-Model, Fenix) y lo entrega en el chat. Para Windows usa el flujo de GitHub Actions del repositorio; sólo construye en Linux si el usuario lo acepta. Úsala cuando se necesite el .exe.
+description: Obtiene el ejecutable (ZIP) de un proyecto elegido en el mismo mensaje (LWD-EAF, Modelo-Vaciado/TapFlow, Ladle-Wear-Diagnosis-, Slide-Gate-Wear-Model, Fenix, Scrap de Modelo-Chatarra-NTE, SEN de Modelo-Desgaste-SEN) y lo entrega en el chat. Para Windows usa el flujo de GitHub Actions del repositorio; sólo construye en Linux si el usuario lo acepta. Úsala cuando se necesite el .exe.
 disable-model-invocation: true
 argument-hint: "<proyecto> [interfaz: qt|tk|site|carpeta|archivo]"
 ---
@@ -40,6 +40,10 @@ Aplica a LWD-EAF, Modelo-Vaciado, Ladle-Wear-Diagnosis-, SGW y Modelo-1D-TT (Fen
    y comprobar que abre (`unzip -l`) y su tamaño.
 5. **Entregar el ZIP en el chat** con `SendUserFile` (`display: attach`). Dar versión, commit, tamaño y SHA-256 (`sha256sum`).
 6. Si la ejecución falla o la descarga la bloquea el proxy, informar el motivo exacto (paso del flujo, host) y no insistir; proponer ejecutarlo desde la pestaña Actions del repositorio.
+
+## Ruta C: Modelo-Chatarra-NTE y Modelo-Desgaste-SEN (sin flujo de Windows)
+
+Ninguno de los dos tiene flujo de Windows en GitHub. Scrap se construye con `scrap/construir_exe_windows.bat` (o `construir_exe_windows_3d.bat`) y SEN con `pyinstaller sen_app.spec`, ambos en Windows; los ejecutables de Scrap se publican como Release de GitHub y no se versionan. Desde esta sesión sólo se puede hacer la Ruta B (Linux, no sirve en planta) o proponer al usuario crear un flujo de GitHub Actions como el de los demás repositorios; crearlo es decisión suya.
 
 ## Ruta B: construir en esta sesión (Linux)
 

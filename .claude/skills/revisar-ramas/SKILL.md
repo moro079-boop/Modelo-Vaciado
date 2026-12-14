@@ -1,6 +1,6 @@
 ---
 name: revisar-ramas
-description: Revisa las ramas remotas de uno o de los cinco repositorios (LWD-EAF, Modelo-1D-TT, Ladle-Wear-Diagnosis-, Modelo-Vaciado, Slide-Gate-Wear-Model) y propone cuáles fusionar, archivar (renombrar a archivo/…) o borrar. Renombra con confirmación; nunca borra ni fusiona. Úsala para limpiar ramas de sesión acumuladas.
+description: Revisa las ramas remotas de uno o de los siete repositorios (LWD-EAF, Modelo-1D-TT, Ladle-Wear-Diagnosis-, Modelo-Vaciado, Slide-Gate-Wear-Model, Modelo-Chatarra-NTE, Modelo-Desgaste-SEN) y propone cuáles fusionar, archivar (renombrar a archivo/…) o borrar. Renombra con confirmación; nunca borra ni fusiona. Úsala para limpiar ramas de sesión acumuladas.
 disable-model-invocation: true
 argument-hint: "[repositorio ... | todos]"
 ---

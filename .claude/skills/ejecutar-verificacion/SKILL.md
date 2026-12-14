@@ -6,7 +6,7 @@ argument-hint: "[repositorio ... | todos]"
 
 # Ejecutar verificación
 
-1. **Elegir repositorios.** Los que diga el usuario en su mensaje (`LWD-EAF`, `Modelo-1D-TT`, `LWD`, `Modelo-Vaciado`, `SGW`, o `todos`). Si no los dijo, preguntar con `AskUserQuestion` (selección múltiple, uno por repositorio) antes de ejecutar nada. Modelo-1D-TT: confirmar también la versión de Fenix (por omisión, la en curso).
+1. **Elegir repositorios.** Los que diga el usuario en su mensaje (`LWD-EAF`, `Modelo-1D-TT`, `LWD`, `Modelo-Vaciado`, `SGW`, `Modelo-Chatarra-NTE` (`NTE`), `Modelo-Desgaste-SEN` (`SEN`), o `todos`). Si no los dijo, preguntar con `AskUserQuestion` (selección múltiple, uno por repositorio) antes de ejecutar nada. Modelo-1D-TT: confirmar también la versión de Fenix (por omisión, la en curso).
 2. **Preparar el entorno** del repositorio si falta algo (`pip install -r requirements*.txt`; sin red ajena a los índices permitidos, declararlo). Las pruebas de ventana usan `xvfb-run -a`. Leer los pasos de `.github/workflows/` y de `CLAUDE.md` para copiar los comandos reales: el mapa `_comun/repos.md` es un resumen, no la fuente.
 3. **Ejecutar** la batería de cada repositorio (en segundo plano las largas, con `-n auto` si el repositorio lo usa). No usar `--trace` de Playwright. Registrar comando, versión de Python y bibliotecas clave.
 4. **Resumen** por repositorio: pasadas, falladas, omitidas (con el motivo de las omisiones, p. ej. sin tkinter) y tiempo. Las fallas con su salida mínima.

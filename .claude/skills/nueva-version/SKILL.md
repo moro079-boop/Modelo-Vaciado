@@ -1,6 +1,6 @@
 ---
 name: nueva-version
-description: Prepara una versión nueva en uno de los cinco repositorios (Fenix v1.x y Site en Modelo-1D-TT, LWD-EAF, Ladle-Wear-Diagnosis-, Modelo-Vaciado, Slide-Gate-Wear-Model): congela la anterior si el repositorio lo exige, sube la versión en su único lugar, actualiza README, bitácora, documentos de versión y CLAUDE.md, y verifica contra la anterior. Úsala sólo cuando el usuario pida la versión nueva.
+description: Prepara una versión nueva en uno de los siete repositorios (Fenix v1.x y Site en Modelo-1D-TT, LWD-EAF, Ladle-Wear-Diagnosis-, Modelo-Vaciado, Slide-Gate-Wear-Model, Modelo-Chatarra-NTE, Modelo-Desgaste-SEN): congela la anterior si el repositorio lo exige, sube la versión en su único lugar, actualiza README, bitácora, documentos de versión y CLAUDE.md, y verifica contra la anterior. Úsala sólo cuando el usuario pida la versión nueva.
 disable-model-invocation: true
 argument-hint: "<repositorio> <número de versión>"
 ---
@@ -28,3 +28,5 @@ No se cambia ninguna versión por iniciativa propia: se ejecuta cuando el usuari
 - **Modelo-Vaciado:** `modelo_vaciado/__init__.py` y `docs/versiones.md`; entrada `MV-NNN`; el nombre del `.zip` y el del ejecutable salen de ahí.
 - **Ladle-Wear-Diagnosis-:** `diagnostico_desgaste/__init__.py`; entrada `CAM-NNN`; actualizar `docs/estado-verificacion.md`. Conservar `float32` y los formatos de Excel y JSON.
 - **Slide-Gate-Wear-Model:** `desgaste_vd/__init__.py`; la versión nueva no sobrescribe la anterior; sección «Qué cambia en la v…» del README y entrada arriba de `BITACORA.md`; `verificacion/test_equivalencia.py` debe seguir pasando si cambió `modelo.py`.
+- **Modelo-Chatarra-NTE (Scrap):** `scrap/modelo_chatarra/__init__.py` y `scrap/pyproject.toml` (deben coincidir); el cambio de decisiones se registra en `tesis/BITACORA.md`; los ejecutables no se versionan, se publican como Release.
+- **Modelo-Desgaste-SEN:** `src/sen_desgaste/__init__.py` y `pyproject.toml` (deben coincidir); registrar el cambio en `docs/pendientes.md` y en el documento de la fase que corresponda; no hay bitácora de versiones propia.
