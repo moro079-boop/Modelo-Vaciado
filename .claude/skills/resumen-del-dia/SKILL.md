@@ -1,6 +1,6 @@
 ---
 name: resumen-del-dia
-description: Panorama de los cinco proyectos en una sola vista (sólo lectura): ramas abiertas y PR pendientes, estado de la CI, decisiones abiertas del usuario y qué sigue según cada docs/siguiente-sesion.md. Úsala al empezar el día o una sesión.
+description: Panorama de los siete proyectos en una sola vista (sólo lectura): ramas abiertas y PR pendientes, estado de la CI, decisiones abiertas del usuario y qué sigue según cada docs/siguiente-sesion.md. Úsala al empezar el día o una sesión.
 argument-hint: "[repositorio | todos]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[repositorio | todos]"
 
 Sólo lectura. No modifica nada. Repositorios y archivos de estado: `.claude/skills/_comun/repos.md`. La integración de GitHub por MCP no está disponible: se usa `gh api` (REST).
 
-Para cada repositorio (por omisión, los cinco):
+Para cada repositorio (por omisión, los siete):
 
 1. `git fetch --all --prune`; `bash .claude/skills/revisar-ramas/analizar.sh /home/user/<repo>` para ramas y PR.
 2. **PR abiertos**: `gh api -X GET repos/moro079-boop/<repo>/pulls -f state=open`: número, título, rama, borrador o no, antigüedad. Señalar PR que se solapan (por ejemplo dos sesiones creando la misma versión) y los que tienen CI fallida (`gh api repos/…/commits/<sha>/check-runs`).

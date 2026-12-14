@@ -1,12 +1,12 @@
 ---
 name: estilo-documentos
-description: Redacta o corrige un documento (Markdown, README, notas de docs/, Word) según docs/estilo-de-documentos.md y entrega la lista de cambios de la sección 8. También aprende del autor: cuando se le envía un documento corregido por él, analiza los cambios y los incorpora como reglas nuevas al estilo, en los cinco repositorios.
+description: Redacta o corrige un documento (Markdown, README, notas de docs/, Word) según docs/estilo-de-documentos.md y entrega la lista de cambios de la sección 8. También aprende del autor: cuando se le envía un documento corregido por él, analiza los cambios y los incorpora como reglas nuevas al estilo, en los siete repositorios.
 argument-hint: "[archivo] | aprender <original> <corregido>"
 ---
 
 # Estilo de documentos
 
-Fuente de verdad: `docs/estilo-de-documentos.md` (idéntico en los cinco repositorios; secciones 1 a 8, la **sección 9, plantilla de Word**, y la **sección 10, reglas aprendidas**). Se lee completo, secciones 9 y 10 incluidas, **antes de escribir o editar cualquier documento**.
+Fuente de verdad: `docs/estilo-de-documentos.md` (idéntico en los siete repositorios; secciones 1 a 8, la **sección 9, plantilla de Word**, y la **sección 10, reglas aprendidas**). Se lee completo, secciones 9 y 10 incluidas, **antes de escribir o editar cualquier documento**.
 
 ## Plantilla de Word
 
@@ -28,6 +28,6 @@ Se activa cuando el usuario envía un documento ya corregido por él (con su ori
 2. **Extraer los cambios** y clasificarlos: registro y redacción, terminología, estructura y títulos, formato, contenido retirado o reducido, ortografía. Descartar los cambios **técnicos** (cifras, datos, fórmulas): no son estilo.
 3. **Inferir reglas.** Para cada patrón claro (se repite, o es evidentemente intencional): regla en una línea, en el formato de las secciones existentes, con un ejemplo **antes → después** tomado del documento. Si un cambio es ambiguo o contradice una regla vigente, preguntar en lugar de adivinar. No sobregeneralizar a partir de una sola aparición.
 4. **Registrar** en la sección **«10. Reglas aprendidas de las correcciones del autor»** de `docs/estilo-de-documentos.md` (crearla antes de «Relación con las reglas de cada proyecto» si no existe), con fecha de `date` y el nombre del documento de origen. Una regla que contradice una de 1 a 9 se anota como excepción explícita; no se borra la anterior sin decisión del usuario.
-5. **Propagar** a los cinco repositorios con `sincronizar-estilo`.
+5. **Propagar** a los siete repositorios con `sincronizar-estilo`.
 6. **Informar** al usuario las reglas incorporadas, con su ejemplo, y las dudas que quedaron.
 7. Aplicar las reglas nuevas al documento de origen si aún tiene casos sin corregir.

@@ -18,7 +18,7 @@ Tomar los que vengan en el mensaje; preguntar con `AskUserQuestion` sólo los qu
 - **Nivel técnico:** ejecutivo (resultados y decisiones), técnico (método y cifras) o especialista (ecuaciones, supuestos y límites).
 - **Tono:** formal, divulgativo o comercial. Por defecto, formal e impersonal, como el estilo de documentos.
 - **Densidad de texto:** baja (hasta 3 viñetas de 12 palabras), media (5 de 18) o alta (7 de 26).
-- **Otras:** idioma, audiencia, notas del orador, agenda, apéndice, uso de figuras del repositorio, cierre con decisiones o próximos pasos.
+- **Otras:** idioma, audiencia, notas del orador, agenda, apéndice, uso de figuras del repositorio, cierre con decisiones o próximos pasos, **cronología de acciones y cambios** (con fechas aproximadas y en orden), **fotos** de equipo o piezas (con marcos si no existen), **secciones temáticas nuevas** y **qué información, apoyo o señales ayudarían** al proyecto.
 
 ## 2. Contenido
 
@@ -29,10 +29,30 @@ Tomar los que vengan en el mensaje; preguntar con `AskUserQuestion` sólo los qu
 
 ## 3. Construcción
 
-1. Escribir la especificación JSON (tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores, figura, cierre; ver `ejemplo.json`).
-2. `python .claude/skills/armar-presentacion/construir_presentacion.py spec.json salida.pptx` (requiere `python-pptx`; el constructor avisa cuando una diapositiva supera la densidad elegida).
+1. Escribir la especificación JSON (tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores, figura, cierre, **linea_tiempo, fotos, proceso, comparacion**; ver `ejemplo.json`).
+2. `python .claude/skills/armar-presentacion/construir_presentacion.py spec.json salida.pptx` (requiere `python-pptx`; el constructor avisa cuando una diapositiva supera la densidad elegida, cuando hay tres del mismo tipo seguidas o un tipo ocupa más del 30 %, y cuando un valor de «indicadores» o un título de «proceso» es demasiado largo).
 3. Convertir a PDF e imágenes (`soffice --headless --convert-to pdf`, `pdftoppm -r 50 -png`) y revisar cada diapositiva: texto cortado, figuras recortadas, desbordes. Corregir y repetir.
 
 ## 4. Entrega
 
 Entregar el `.pptx` con `SendUserFile` (`display: attach`) y una lista breve: parámetros usados, fuentes de cada dato, datos preliminares o supuestos, diapositivas que conviene revisar y lo que no se pudo verificar (la revisión visual se hizo con LibreOffice, no con PowerPoint). No guardar el `.pptx` en el repositorio salvo que se pida.
+
+## 5. Tipos nuevos y reglas de variedad (aprendidos al rehacer la presentación de SGW, aplicables a cualquier tema)
+
+La primera versión de una presentación salía como copias de una misma diapositiva con otro texto (tarjetas, tablas e indicadores). Para evitarlo:
+
+- **Tipos nuevos del constructor:**
+  - `linea_tiempo`: hasta 7 hitos `[fecha, título, texto]` sobre una línea, alternando arriba y abajo. Para cronologías («qué se hizo desde agosto»); marcar «aprox.» las fechas sin registro.
+  - `fotos`: 2 a 4 marcos con pie, con columna de viñetas opcional. Si `imagen` no existe, el marco queda punteado con «ESPACIO PARA FOTO» y la indicación de qué foto colocar (`indicacion`). Nunca inventar ni sustituir fotos por esquemas. Con fotos verticales, `alto` sube el marco.
+  - `proceso`: 3 a 5 chevrones con texto debajo, para flujos, cadenas de causas y rutas. Con cinco pasos, títulos de 14 caracteres o menos.
+  - `comparacion`: dos columnas con encabezado de color («lo que existe / lo que falta», «modelo actual / necesidad»).
+  - `seccion` con `numero` y `descripcion`: divisor con número grande y una línea de qué trae la sección.
+- **Variedad:** alternar tipos; no más de dos diapositivas seguidas del mismo (salvo tablas del apéndice); ninguna familia por encima del 30 %. Alternar texto con figura grande (`figura`), `enunciado` de una frase como pausa antes de una sección densa y `indicadores` para cifras sueltas.
+- **Esquemas propios:** cuando falte un esquema para una idea, dibujarlo (matplotlib, estilo de libro de ingeniería: trazo fino, color sólo donde informa) y rotularlo «esquemático, sin escala». Revisar que las figuras heredadas no lleven cifras de versiones anteriores (límites, bandas) antes de reutilizarlas.
+- **Fotos y estudios pendientes:** si el usuario dice que existen fotos pero no están en el repositorio, dejar el marco y avisarlo en la nota de la diapositiva y en la entrega.
+- **Cronologías:** sacar las fechas de la bitácora y del historial de git; lo anterior al primer registro se marca aproximado y se dice de dónde se infiere.
+- **Información y apoyo útiles al proyecto:** incluir una sección o tabla de «qué ayudaría» (señales en tiempo real, estudios de piezas, registros, capacitación), cada fila con para qué sirve y su estado (por solicitar, pendiente, disponible).
+- **Gráficas:** el eje de barras parte de cero (el constructor lo fija); con diferencias pequeñas, decirlo en el texto, no exagerarlas con el eje.
+- **Indicadores:** valor corto (hasta 8 caracteres) con la unidad en la etiqueta; «21×» y no «21 veces».
+- **Revisión visual:** montar las diapositivas en una rejilla (`PIL`) y revisarlas todas; buscar tarjetas que se solapan, títulos partidos y figuras diminutas. Las figuras anchas van en `figura`, no en `texto_imagen`.
+- **Material que envía el usuario (otra presentación, fotos, capturas):** extraer sus imágenes con `python-pptx` en una carpeta aparte (`python -I`), verlas y reutilizar sólo las vigentes. Las gráficas o capturas con cifras de versiones anteriores no se copian: se regeneran con los datos actuales del repositorio o se usan con un pie que diga a qué versión corresponden. Sus textos útiles (problemática, impacto) se adaptan al estilo de documentos.

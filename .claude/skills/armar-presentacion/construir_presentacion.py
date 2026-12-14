@@ -9,7 +9,7 @@ trae sus propias diapositivas de ejemplo; se retiran y sólo quedan las del cont
 
 Especificación (ver SKILL.md): {"titulo": ..., "autor": ..., "fecha": ..., "diapositivas": [{"tipo": ...}, ...]}.
 Tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores,
-figura, cierre. Cada diapositiva admite "notas" (texto del orador).
+figura, cierre, linea_tiempo, fotos, proceso, comparacion. Cada diapositiva admite "notas" (texto del orador).
 """
 from __future__ import annotations
 
@@ -229,6 +229,12 @@ def seccion(prs, d, ctx):
     else:
         s = _nueva(prs, "Big Statement white", d, ctx)
         _ph(s, 13).text_frame.text = d["titulo"]
+        if d.get("numero"):                       # número grande y filete sobre el título
+            _caja(s, 2.4, 3.6, 8, 2.6, str(d["numero"]), size=72, color=NARANJA, bold=True)
+            b = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(2.4), Cm(6.4), Cm(6), Cm(0.12))
+            b.fill.solid(); b.fill.fore_color.rgb = NARANJA; b.line.fill.background()
+        if d.get("descripcion"):                  # una línea de qué trae la sección, bajo el título
+            _caja(s, 2.4, 11.4, 24, 2.4, d["descripcion"], size=18, color=GRIS)
     return s
 
 
@@ -294,6 +300,7 @@ def _grafico(slide, g, x=14.6, y=4.6, w=17.6, h=11.8):
             else:
                 ser.format.fill.solid(); ser.format.fill.fore_color.rgb = c
         va = ch.value_axis
+        va.minimum_scale = 0                      # las barras parten de cero: no exagerar diferencias
         va.has_major_gridlines = True
         va.major_gridlines.format.line.color.rgb = RGBColor(0xD9, 0xD9, 0xD9)
         va.format.line.fill.background()
@@ -422,8 +429,139 @@ def cierre(prs, d, ctx):
     return s
 
 
+def linea_tiempo(prs, d, ctx):
+    """Hitos sobre una línea horizontal, alternando arriba y abajo. items: [fecha, título, texto]."""
+    s = _nueva(prs, "Icons", d, ctx)
+    _titulo(s, d["titulo"])
+    items = d["items"][:7]
+    n = len(items)
+    paso = ANCHO / n
+    ym = 10.7
+    lin = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(X0), Cm(ym - 0.05), Cm(ANCHO), Cm(0.1))
+    lin.fill.solid(); lin.fill.fore_color.rgb = GRIS_ENCAB; lin.line.fill.background()
+    ancho_c = min(paso * 1.6, 9.0)
+    for i, it in enumerate(items):
+        fecha, tit, txt = it
+        cx = X0 + paso * (i + 0.5)
+        arriba = i % 2 == 0
+        x = min(max(cx - ancho_c / 2, X0), X0 + ANCHO - ancho_c)
+        y = 5.0 if arriba else ym + 1.4
+        h = 4.4
+        con = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(cx - 0.03), Cm(y + h if arriba else ym), Cm(0.06),
+                                 Cm(ym - (y + h) if arriba else 1.4))
+        con.fill.solid(); con.fill.fore_color.rgb = GRIS_ENCAB; con.line.fill.background()
+        pto = s.shapes.add_shape(MSO_SHAPE.OVAL, Cm(cx - 0.3), Cm(ym - 0.3), Cm(0.6), Cm(0.6))
+        pto.fill.solid(); pto.fill.fore_color.rgb = ROJO if i == n - 1 or d.get("resaltar") == i else NARANJA
+        pto.line.color.rgb = RGBColor(255, 255, 255); pto.line.width = Pt(1.5)
+        card = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(ancho_c), Cm(h))
+        card.fill.solid(); card.fill.fore_color.rgb = GRIS_CLARO; card.line.fill.background()
+        _caja(s, x + 0.35, y + 0.3, ancho_c - 0.7, 0.8, fecha, size=13, color=ROJO, bold=True)
+        _caja(s, x + 0.35, y + 1.1, ancho_c - 0.7, 1.2, tit, size=13, color=GRIS, bold=True)
+        _caja(s, x + 0.35, y + 2.2 if len(tit) < 30 else y + 2.6, ancho_c - 0.7, h - 2.4, txt, size=12, color=TEXTO)
+    if d.get("nota"):
+        _caja(s, X0, 16.9, ANCHO, 0.7, d["nota"], size=11, color=GRIS)
+    return s
+
+
+def _marco_foto(slide, x, y, w, h, marco):
+    """Foto si hay ruta; si no, un recuadro punteado que dice qué foto colocar."""
+    ruta = marco.get("imagen")
+    if ruta and Path(ruta).exists():
+        _imagen_ajustada(slide, ruta, x, y, w, h)
+    else:
+        r = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(w), Cm(h))
+        r.fill.solid(); r.fill.fore_color.rgb = GRIS_CLARO
+        r.line.color.rgb = GRIS; r.line.width = Pt(1.25)
+        from pptx.enum.dml import MSO_LINE
+        r.line.dash_style = MSO_LINE.DASH
+        _caja(slide, x + 0.4, y + h / 2 - 1.3, w - 0.8, 0.9, "ESPACIO PARA FOTO", size=14, color=GRIS, bold=True,
+              align=PP_ALIGN.CENTER)
+        _caja(slide, x + 0.6, y + h / 2 - 0.2, w - 1.2, h / 2 - 0.4, marco.get("indicacion", ""), size=11,
+              color=GRIS, align=PP_ALIGN.CENTER)
+    if marco.get("pie"):
+        _caja(slide, x, y + h + 0.25, w, 1.4, marco["pie"], size=12, color=GRIS, align=PP_ALIGN.CENTER)
+
+
+def fotos(prs, d, ctx):
+    """Dos a cuatro marcos de foto con pie; opcionalmente una columna de viñetas a la izquierda.
+    marcos: [{"imagen": ruta|None, "pie": ..., "indicacion": qué foto colocar}]."""
+    s = _nueva(prs, "Icons", d, ctx)
+    _titulo(s, d["titulo"])
+    marcos = d["marcos"][:4]
+    x0, ancho = X0, ANCHO
+    if d.get("puntos"):
+        tb = s.shapes.add_textbox(Cm(X0), Cm(5.0), Cm(8.6), Cm(11))
+        tf = tb.text_frame; tf.word_wrap = True
+        for i, p in enumerate(d["puntos"]):
+            par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            _vineta(par, 0); par.space_after = Pt(6)
+            _runs(par, p, size=d.get("tamano", 14), color=TEXTO)
+        x0, ancho = X0 + 9.6, ANCHO - 9.6
+    n = len(marcos)
+    hueco = 0.8
+    w = (ancho - hueco * (n - 1)) / n
+    h = d.get("alto", min(9.6, w * 0.8))              # alto del marco (cm); subirlo con fotos verticales
+    for i, m in enumerate(marcos):
+        _marco_foto(s, x0 + i * (w + hueco), 5.0, w, h, m)
+    if d.get("nota"):
+        _caja(s, X0, 16.3, ANCHO, 1.0, d["nota"], size=11, color=GRIS)
+    return s
+
+
+def proceso(prs, d, ctx):
+    """Tres a cinco pasos en chevrones con un texto bajo cada uno. pasos: [título, texto]."""
+    s = _nueva(prs, "Icons", d, ctx)
+    _titulo(s, d["titulo"])
+    pasos = d["pasos"][:5]
+    n = len(pasos)
+    solape = 0.5
+    w = (ANCHO + solape * (n - 1)) / n
+    for i, (tit, txt) in enumerate(pasos):
+        x = X0 + i * (w - solape)
+        forma = MSO_SHAPE.PENTAGON if i == 0 else MSO_SHAPE.CHEVRON
+        ch = s.shapes.add_shape(forma, Cm(x), Cm(5.6), Cm(w), Cm(2.8))
+        ch.fill.solid(); ch.fill.fore_color.rgb = PALETA[(i if d.get("colores") else 0) % len(PALETA)] if d.get("colores") else (NARANJA if i % 2 == 0 else ROJO)
+        ch.line.fill.background()
+        tf = ch.text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        m = 0.9 if n <= 4 else 0.55
+        tf.margin_left = Cm(m if i else 0.3); tf.margin_right = Cm(m)
+        par = tf.paragraphs[0]; par.alignment = PP_ALIGN.CENTER
+        _runs(par, tit, size=14 if n <= 4 else 12, color=RGBColor(255, 255, 255), bold=True)
+        _caja(s, x + (0.9 if i else 0.2), 9.0, w - 1.8, 6.6, txt, size=d.get("tamano", 13), color=TEXTO)
+    if d.get("nota"):
+        _caja(s, X0, 16.0, ANCHO, 1.2, d["nota"], size=12, color=GRIS)
+    return s
+
+
+def comparacion(prs, d, ctx):
+    """Dos columnas con encabezado de color. izquierda/derecha: {titulo, puntos}."""
+    s = _nueva(prs, "Icons", d, ctx)
+    _titulo(s, d["titulo"])
+    hueco = 1.2
+    w = (ANCHO - hueco) / 2
+    for k, (lado, color) in enumerate((("izquierda", GRIS), ("derecha", ROJO))):
+        c = d[lado]
+        x = X0 + k * (w + hueco)
+        cab = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(5.0), Cm(w), Cm(1.5))
+        cab.fill.solid(); cab.fill.fore_color.rgb = color; cab.line.fill.background()
+        tf = cab.text_frame; tf.vertical_anchor = MSO_ANCHOR.MIDDLE; tf.margin_left = Cm(0.5)
+        _runs(tf.paragraphs[0], c["titulo"], size=16, color=RGBColor(255, 255, 255), bold=True)
+        cu = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(6.5), Cm(w), Cm(9.2))
+        cu.fill.solid(); cu.fill.fore_color.rgb = GRIS_CLARO; cu.line.fill.background()
+        tb = s.shapes.add_textbox(Cm(x + 0.6), Cm(7.0), Cm(w - 1.2), Cm(8.4))
+        tf = tb.text_frame; tf.word_wrap = True
+        for i, p in enumerate(c["puntos"]):
+            par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            _vineta(par, 0); par.space_after = Pt(8)
+            _runs(par, p, size=d.get("tamano", 14), color=TEXTO)
+    if d.get("nota"):
+        _caja(s, X0, 16.1, ANCHO, 1.2, d["nota"], size=12, color=GRIS)
+    return s
+
+
 TIPOS = {f.__name__: f for f in (portada, agenda, seccion, enunciado, texto_imagen, texto_grafico,
-                                  tarjetas, tabla, indicadores, figura, cierre)}
+                                  tarjetas, tabla, indicadores, figura, cierre,
+                                  linea_tiempo, fotos, proceso, comparacion)}
 
 
 def comprobar(spec: dict) -> list[str]:
@@ -439,6 +577,21 @@ def comprobar(spec: dict) -> list[str]:
                 texto = p if isinstance(p, str) else " ".join(p)
                 if len(texto.split()) > maxp:
                     avisos.append(f"Diapositiva {i}: viñeta de {len(texto.split())} palabras (máximo {maxp}): «{texto[:40]}…»")
+    tipos = [d["tipo"] for d in spec["diapositivas"]]
+    for i in range(2, len(tipos)):
+        if tipos[i] == tipos[i - 1] == tipos[i - 2] and tipos[i] not in ("tabla", "seccion"):
+            avisos.append(f"Diapositivas {i - 1} a {i + 1}: tres seguidas del tipo «{tipos[i]}»; variar el diseño")
+    contenido = [t for t in tipos if t not in ("portada", "agenda", "seccion", "cierre")]
+    for t in sorted(set(contenido)):
+        if len(contenido) >= 10 and contenido.count(t) / len(contenido) > 0.3:
+            avisos.append(f"El tipo «{t}» ocupa {contenido.count(t)} de {len(contenido)} diapositivas: la presentación puede sentirse repetitiva")
+    for i, d in enumerate(spec["diapositivas"], 1):
+        if d["tipo"] == "indicadores":
+            for v, _ in d["items"]:
+                if len(str(v)) > 8:
+                    avisos.append(f"Diapositiva {i}: el valor «{v}» es largo y se parte en dos líneas; poner la unidad en la etiqueta")
+        if d["tipo"] == "proceso" and any(len(p[0]) > 14 for p in d["pasos"]) and len(d["pasos"]) >= 5:
+            avisos.append(f"Diapositiva {i}: con cinco pasos los títulos deben tener 14 caracteres o menos")
     return avisos
 
 
