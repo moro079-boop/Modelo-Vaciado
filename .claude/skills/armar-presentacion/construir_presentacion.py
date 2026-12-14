@@ -9,7 +9,7 @@ trae sus propias diapositivas de ejemplo; se retiran y sólo quedan las del cont
 
 Especificación (ver SKILL.md): {"titulo": ..., "autor": ..., "fecha": ..., "diapositivas": [{"tipo": ...}, ...]}.
 Tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores,
-figura, cierre, linea_tiempo, fotos, proceso, comparacion. Cada diapositiva admite "notas" (texto del orador).
+figura, cierre, linea_tiempo, fotos, proceso, comparacion, ecuaciones. Cada diapositiva admite "notas" (texto del orador).
 """
 from __future__ import annotations
 
@@ -559,9 +559,46 @@ def comparacion(prs, d, ctx):
     return s
 
 
+def _imagen_ecuaciones(lineas, destino):
+    """Dibuja ecuaciones con mathtext de matplotlib (sin LaTeX) y las guarda como PNG transparente.
+    lineas: lista de cadenas LaTeX o de pares [cadena, tamaño]; cada una ocupa una línea centrada."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams["mathtext.fontset"] = "stix"
+    n = len(lineas)
+    fig = plt.figure(figsize=(7.4, 0.95 * n + 0.3))
+    fig.patch.set_alpha(0)
+    for i, l in enumerate(lineas):
+        tx, sz = (l, 22) if isinstance(l, str) else (l[0], l[1])
+        fig.text(0.5, 1 - (i + 0.5) / n, f"${tx}$", ha="center", va="center", fontsize=sz, color="#333333")
+    fig.savefig(destino, dpi=200, transparent=True, bbox_inches="tight", pad_inches=0.08)
+    plt.close(fig)
+
+
+def ecuaciones(prs, d, ctx):
+    """Ecuaciones grandes arriba (de una a cuatro líneas en LaTeX de mathtext) y hasta tres viñetas debajo.
+    Campos: titulo, subtitulo, ecuaciones (lista de cadenas o [cadena, tamaño]), puntos. Sin LaTeX instalado:
+    usa el mathtext de matplotlib (fracciones \\dfrac, sub y superíndices, letras griegas; no admite \\tfrac)."""
+    import tempfile
+    ruta = Path(tempfile.mkdtemp()) / "ecuaciones.png"
+    _imagen_ecuaciones(d["ecuaciones"], ruta)
+    d2 = dict(d, imagen=str(ruta), tamano=d.get("tamano", 14))
+    s = texto_imagen(prs, d2, ctx)
+    pic = [sh for sh in s.shapes if sh.shape_type == 13][0]
+    iw, ih = pic.image.size
+    esc = min(29.0 / iw, 6.0 / ih)
+    w, h = iw * esc, ih * esc
+    pic.left, pic.top, pic.width, pic.height = Cm(2.4 + (29.0 - w) / 2), Cm(6.3 + (6.0 - h) / 2), Cm(w), Cm(h)
+    sub, txt = _ph(s, 20), _ph(s, 31)
+    sub.left, sub.top, sub.width, sub.height = Cm(2.4), Cm(4.2), Cm(29.0), Cm(1.6)
+    txt.left, txt.top, txt.width, txt.height = Cm(2.4), Cm(12.9), Cm(29.0), Cm(4.7)
+    return s
+
+
 TIPOS = {f.__name__: f for f in (portada, agenda, seccion, enunciado, texto_imagen, texto_grafico,
                                   tarjetas, tabla, indicadores, figura, cierre,
-                                  linea_tiempo, fotos, proceso, comparacion)}
+                                  linea_tiempo, fotos, proceso, comparacion, ecuaciones)}
 
 
 def comprobar(spec: dict) -> list[str]:
@@ -579,7 +616,7 @@ def comprobar(spec: dict) -> list[str]:
                     avisos.append(f"Diapositiva {i}: viñeta de {len(texto.split())} palabras (máximo {maxp}): «{texto[:40]}…»")
     tipos = [d["tipo"] for d in spec["diapositivas"]]
     for i in range(2, len(tipos)):
-        if tipos[i] == tipos[i - 1] == tipos[i - 2] and tipos[i] not in ("tabla", "seccion"):
+        if tipos[i] == tipos[i - 1] == tipos[i - 2] and tipos[i] not in ("tabla", "seccion", "ecuaciones"):
             avisos.append(f"Diapositivas {i - 1} a {i + 1}: tres seguidas del tipo «{tipos[i]}»; variar el diseño")
     contenido = [t for t in tipos if t not in ("portada", "agenda", "seccion", "cierre")]
     for t in sorted(set(contenido)):

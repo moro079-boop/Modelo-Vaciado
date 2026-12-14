@@ -210,6 +210,20 @@
    ]
   },
   {
+   "tipo": "ecuaciones",
+   "titulo": "Ecuación de conducción",
+   "subtitulo": "Plana y cilíndrica, con propiedades dependientes de T",
+   "ecuaciones": [
+    "\\rho(T)\\,c_p(T)\\,\\dfrac{\\partial T}{\\partial t}=\\dfrac{\\partial}{\\partial x}\\left[k(T)\\,\\dfrac{\\partial T}{\\partial x}\\right]",
+    "\\rho(T)\\,c_p(T)\\,\\dfrac{\\partial T}{\\partial t}=\\dfrac{1}{r}\\dfrac{\\partial}{\\partial r}\\left[r\\,k(T)\\,\\dfrac{\\partial T}{\\partial r}\\right]"
+   ],
+   "puntos": [
+    "Conducción unidimensional transitoria: lo que entra y no sale, se acumula.",
+    "ρ, cₚ y k dependen de la temperatura; cada capa es un material distinto."
+   ],
+   "notas": "Ejemplo del tipo «ecuaciones»."
+  },
+  {
    "tipo": "cierre",
    "contacto": "equipo@ejemplo.com"
   }
