@@ -15,7 +15,7 @@ Tomar los que vengan en el mensaje; preguntar con `AskUserQuestion` sólo los qu
 
 - **Tema o proyecto** y repositorio de origen.
 - **Longitud:** breve (5 a 8 diapositivas, unos 10 min), media (10 a 15, unos 25 min), larga (18 a 30, unos 45 min) o un número exacto. Referencia: unos 2 min por diapositiva de contenido.
-- **Nivel técnico:** ejecutivo (resultados y decisiones), técnico (método y cifras) o especialista (ecuaciones, supuestos y límites).
+- **Nivel técnico:** ejecutivo (resultados y decisiones), técnico (método y cifras) o especialista (ver «Nivel especialista» más abajo).
 - **Tono:** formal, divulgativo o comercial. Por defecto, formal e impersonal, como el estilo de documentos.
 - **Densidad de texto:** baja (hasta 3 viñetas de 12 palabras), media (5 de 18) o alta (7 de 26).
 - **Otras:** idioma, audiencia, notas del orador, agenda, apéndice, uso de figuras del repositorio, cierre con decisiones o próximos pasos, **cronología de acciones y cambios** (con fechas aproximadas y en orden), **fotos** de equipo o piezas (con marcos si no existen), **secciones temáticas nuevas** y **qué información, apoyo o señales ayudarían** al proyecto.
@@ -29,7 +29,7 @@ Tomar los que vengan en el mensaje; preguntar con `AskUserQuestion` sólo los qu
 
 ## 3. Construcción
 
-1. Escribir la especificación JSON (tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores, figura, cierre, **linea_tiempo, fotos, proceso, comparacion**; ver `ejemplo.json`).
+1. Escribir la especificación JSON (tipos: portada, agenda, seccion, enunciado, texto_imagen, texto_grafico, tarjetas, tabla, indicadores, figura, cierre, **linea_tiempo, fotos, proceso, comparacion, ecuaciones**; ver `ejemplo.json`).
 2. `python .claude/skills/armar-presentacion/construir_presentacion.py spec.json salida.pptx` (requiere `python-pptx`; el constructor avisa cuando una diapositiva supera la densidad elegida, cuando hay tres del mismo tipo seguidas o un tipo ocupa más del 30 %, y cuando un valor de «indicadores» o un título de «proceso» es demasiado largo).
 3. Convertir a PDF e imágenes (`soffice --headless --convert-to pdf`, `pdftoppm -r 50 -png`) y revisar cada diapositiva: texto cortado, figuras recortadas, desbordes. Corregir y repetir.
 
@@ -56,3 +56,16 @@ La primera versión de una presentación salía como copias de una misma diaposi
 - **Indicadores:** valor corto (hasta 8 caracteres) con la unidad en la etiqueta; «21×» y no «21 veces».
 - **Revisión visual:** montar las diapositivas en una rejilla (`PIL`) y revisarlas todas; buscar tarjetas que se solapan, títulos partidos y figuras diminutas. Las figuras anchas van en `figura`, no en `texto_imagen`.
 - **Material que envía el usuario (otra presentación, fotos, capturas):** extraer sus imágenes con `python-pptx` en una carpeta aparte (`python -I`), verlas y reutilizar sólo las vigentes. Las gráficas o capturas con cifras de versiones anteriores no se copian: se regeneran con los datos actuales del repositorio o se usan con un pie que diga a qué versión corresponden. Sus textos útiles (problemática, impacto) se adaptan al estilo de documentos.
+
+## 6. Nivel especialista
+
+Con el nivel «especialista» la presentación se arma así, salvo que el usuario pida expresamente otra cosa para esa ocasión (por ejemplo, quitar las verificaciones o el código):
+
+- **Objetivos:** diapositiva propia con los objetivos principales del proyecto o de sus etapas (por ejemplo, un `proceso`).
+- **Ecuaciones:** el eje técnico. Las principales ecuaciones del modelo, una idea por diapositiva y con el tipo `ecuaciones` (ecuaciones grandes arriba, hasta tres viñetas debajo): ecuación gobernante, discretización o método de solución, fronteras y condiciones, correlaciones o submodelos, y criterios de salida o de decisión. Cada símbolo se explica en el texto o en las notas, con sus unidades.
+- **Alcance y limitaciones:** una diapositiva `comparacion` (qué cubre / qué no cubre el modelo), con las limitaciones tomadas de los documentos vigentes del repositorio. Si una limitación viene de una versión anterior y no se pudo confirmar, decirlo en las notas y en la entrega.
+- **Verificación y validación:** qué se verificó (equivalencia, comparación con soluciones cerradas, pruebas) y qué no está validado, con los datos de planta o de campo que faltan y su estado (supuesto, preliminar, medido).
+- **Software:** estructura del código y de los módulos, esquemas numéricos, rendimiento y lo que se mide (tiempos, errores), con identificadores de código en fuente monoespaciada sólo en esta sección.
+- **Cifras con procedencia:** densidad alta (hasta 7 viñetas de 26 palabras), cada cifra con su fuente y estado en las notas.
+
+Las ecuaciones se escriben en LaTeX de `mathtext` de matplotlib (`\dfrac`, subíndices, letras griegas; sin `\tfrac`). Un valor de partida, como una potencia o un coeficiente supuesto, se marca como tal en la diapositiva o en sus notas.
