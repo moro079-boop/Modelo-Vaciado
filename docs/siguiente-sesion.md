@@ -1,6 +1,6 @@
 # Por dónde continuar
 
-Estado al 2026-12-07 (MV-010, versión 0.4.0-preliminar). Este documento se actualiza al final de cada sesión.
+Estado al 2026-12-15 (MV-011, versión 0.5.0-preliminar). Este documento se actualiza al final de cada sesión.
 
 **En corto:** TapFlow estima el tiempo de vaciado en dos escenarios, horno (EAF) → olla y olla → distribuidor, con un cálculo
 directo a partir de las variables del usuario y, en el horno, el cálculo detallado con la cavidad 3D. Diseño, icono y nombre
@@ -8,8 +8,8 @@ están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada
 
 ## Dónde estamos
 
-- **Vista 3D del horno (MV-010):** pestaña «Vista 3D» de «Horno 3D», con la animación del vaciado que sigue al cálculo
-  ([interfaz.md](interfaz.md) §5).
+- **Vistas 3D (MV-010, MV-011):** pestaña «Vista 3D» en «Horno 3D» y en «Olla → distribuidor», con la animación del vaciado
+  que sigue al cálculo ([interfaz.md](interfaz.md) §5).
 
 - **Ventana «Estudio» (MV-008, MV-009):** `python vaciado.py [--tema claro]`; cinta, riel de vistas, gráficas al centro y
   paneles acoplados, en tema oscuro (por omisión) y claro ([interfaz.md](interfaz.md)).
@@ -25,14 +25,14 @@ están elegidos ([disenos.md](disenos.md)); la primera propuesta está archivada
 
 ```text
 python -m pytest verificacion -q -p no:cacheprovider
-54 passed
+56 passed
 ```
 
 - **Documento de integración:** `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx` (MV-007), generado con la plantilla de Word; falta abrirlo en Word y actualizar campos.
 
 ## Lo siguiente
 
-1. Ver la animación 3D en un escritorio de Windows y decidir si su fluidez basta.
+1. Ver las animaciones 3D en un escritorio de Windows y decidir si su fluidez basta; resolver la decisión N9 (caída de la olla).
 2. Abrir la ventana y el ejecutable en un escritorio de Windows (artefacto de la CI) y revisar el escalado a 125–200 %.
 3. Conseguir tiempos de vaciado medidos del horno y de la olla, con el peso vaciado y el diámetro del orificio, para fijar los
    coeficientes de descarga (fases 5 y 6 de [proyecto.md](proyecto.md)).

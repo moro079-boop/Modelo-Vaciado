@@ -48,7 +48,10 @@ def estudio() -> int:
         foto("horno_esquema")
         v.actual().pestanas.setCurrentIndex(0)
         v.elegir("olla")
+        foto("olla_3d")
+        v.actual().pestanas.setCurrentIndex(1)
         foto("olla")
+        v.actual().pestanas.setCurrentIndex(0)
         v.elegir("horno3d")
         vista = v.actual().vista3d
         vista.ir_a(vista._duracion() * 0.45)              # la animación a media colada

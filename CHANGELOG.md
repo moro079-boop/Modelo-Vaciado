@@ -2,6 +2,30 @@
 
 Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidencia y pendientes. La entrada más reciente va arriba.
 
+## 2026-12-15
+
+### MV-011: Vista 3D de la olla y del distribuidor (versión 0.5.0-preliminar)
+
+- Motivo: pedido del usuario del 2026-12-15: agregar la vista 3D también a la olla y al distribuidor.
+- Resultado:
+  - `modelo_vaciado/vista3d_olla.py` (nuevo, sin Qt): perfil de revolución de la olla (de la tabla de la olla de la planta, o del
+    área de la superficie libre del recipiente del usuario), distribuidor de prisma con talud y la escena cortada por el plano
+    del tubo: olla con su baño, válvula, tubo largo, chorro con grosor según el caudal y distribuidor con su nivel. `EscenaHorno`
+    da la misma interfaz a la escena del horno.
+  - `ventana_3d.Vista3D` dibuja cualquier escena (`poner_escena`); velocidades de × 10 a × 600 y una velocidad inicial por
+    escena (horno × 30, olla × 300).
+  - La vista «Olla → distribuidor» abre en la pestaña «Vista 3D», que se actualiza con el recálculo en vivo; «Reproducir» y
+    «Al inicio» de la cinta valen también en ella.
+  - Corrección: la página del cálculo directo ya no marca una vista 3D pendiente cuando no la tiene (lo encontró la prueba de
+    la pestaña visible).
+- Observación (decisión N9): con los valores de ejemplo, el fondo de la olla queda a 1 200 mm del fondo del distribuidor, bajo su
+  nivel máximo de 1 300 mm; la vista lo dibuja así porque son los datos del escenario.
+- Versión 0.5.0-preliminar: se agrega una vista. Impacto numérico: ninguno.
+- Verificación (Linux, Python 3.13, PySide6 6.12 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`:
+  `56 passed` (en serie y con `-n 4`); `ruff check .`: limpio; `python vaciado.py --probar-ventana --tema oscuro` y
+  `--tema claro`: «ok». Un cuadro de la escena de la olla tarda de 60 a 90 ms. Capturas regeneradas.
+- Pendientes: ver las animaciones en un escritorio de Windows; la decisión N9.
+
 ## 2026-12-07
 
 ### MV-010: Vista 3D del horno y animación del vaciado (versión 0.4.0-preliminar)

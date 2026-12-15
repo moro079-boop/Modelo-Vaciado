@@ -1,7 +1,8 @@
-"""Pestaña «Vista 3D» de la página del horno con cavidad 3D: el horno cortado en 3D y la animación de su vaciado (PySide6).
+"""Pestaña «Vista 3D»: el recipiente cortado en 3D y la animación de su vaciado (PySide6). La usan la vista del horno con su
+cavidad 3D (escena del horno, ``vista3d``) y la de la olla al distribuidor (escena de la olla, ``vista3d_olla``).
 
-La animación recorre el resultado del cálculo (masa, ángulo, caudal en el tiempo): el baño baja, el horno bascula, el chorro sigue
-al caudal y la olla se llena. Cada vez que el cálculo cambia (otro tonelaje, otro diámetro, otra forma de bascular…), la
+La animación recorre el resultado del cálculo en el tiempo: en el horno, el baño baja, el horno bascula, el chorro sigue al caudal
+y la olla se llena; en la olla, su nivel baja, el chorro pasa por el tubo largo y el distribuidor recibe el acero. Cada vez que el cálculo cambia (otro tonelaje, otro diámetro, otra forma de bascular…), la
 animación toma el resultado nuevo y vuelve a empezar, de modo que su ritmo y su tonelaje siguen a los datos. La velocidad de
 reproducción es un múltiplo del tiempo real; el deslizador lleva a cualquier instante. Se gira con el ratón (arrastrar) y se
 acerca con la rueda.
@@ -20,7 +21,7 @@ from . import vista3d as v3
 from .interfaz import tema
 
 PASO_MS = 80                                      # cada cuánto avanza la animación (ms de reloj)
-VELOCIDADES = (("× 10", 10), ("× 30", 30), ("× 60", 60), ("× 120", 120))
+VELOCIDADES = (("× 10", 10), ("× 30", 30), ("× 60", 60), ("× 120", 120), ("× 300", 300), ("× 600", 600))
 
 
 def colores() -> dict:
@@ -45,6 +46,7 @@ class Vista3D(QWidget):
         super().__init__()
         self.resultado = None
         self.malla: v3.MallaHorno | None = None
+        self.escena = None
         self._i = 0
         self._t = 0.0
         v = QVBoxLayout(self)
@@ -85,8 +87,21 @@ class Vista3D(QWidget):
 
     # -- datos ---------------------------------------------------------------------------------------------------------------
     def poner(self, resultado, malla: v3.MallaHorno) -> None:
-        """Un resultado nuevo: la animación vuelve al inicio y sigue reproduciéndose si lo estaba."""
-        self.resultado, self.malla = resultado, malla
+        """Un resultado nuevo del horno: la animación vuelve al inicio y sigue reproduciéndose si lo estaba."""
+        from .vista3d_olla import EscenaHorno
+
+        self.malla = malla
+        self.poner_escena(EscenaHorno(resultado, malla))
+
+    def poner_escena(self, escena) -> None:
+        """Una escena nueva (``EscenaHorno`` o ``EscenaOlla``): la animación vuelve al inicio y sigue si lo estaba. La primera vez
+        toma la velocidad de reproducción propia de la escena."""
+        primera = self.escena is None
+        self.escena, self.resultado = escena, escena.resultado
+        if primera:
+            i = self.velocidad.findData(escena.velocidad)
+            if i >= 0:
+                self.velocidad.setCurrentIndex(i)
         self.ir_a(0.0)
 
     def _duracion(self) -> float:
@@ -130,21 +145,19 @@ class Vista3D(QWidget):
         return v3.estado_de(self.resultado, self._i)
 
     def dibujar(self) -> None:
-        if self.resultado is None or self.malla is None:
+        if self.escena is None:
             return
         ax = self.lienzo.ejes
         if self._dibujado():
             self.lienzo.elevacion, self.lienzo.azimut = ax.elev, ax.azim        # conserva el giro que haya hecho el usuario
-        e = self.estado()
-        v3.dibujar(ax, self.malla, e, colores())
+        self.escena.dibujar(ax, self._i, colores())
         ax.view_init(elev=self.lienzo.elevacion, azim=self.lienzo.azimut)
         self.lienzo.draw_idle()
         d = self._duracion()
         self.deslizador.blockSignals(True)
         self.deslizador.setValue(int(round(1000 * self._t / d)) if d > 0 else 0)
         self.deslizador.blockSignals(False)
-        self.rotulo.setText(f"{int(e.t // 60)}:{int(e.t % 60):02d} de {int(d // 60)}:{int(d % 60):02d} min   ·   {e.masa:.0f} t en el horno"
-                            f"   ·   {e.angulo:.1f}°   ·   {e.caudal * 60:.1f} t/min")
+        self.rotulo.setText(self.escena.texto(self._i))
 
     def hideEvent(self, evento):
         try:

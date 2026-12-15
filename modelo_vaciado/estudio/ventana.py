@@ -233,9 +233,9 @@ class VentanaEstudio(QMainWindow):
                    "coeficiente de descarga.", self._sensibilidad))
         g.grande(A("mapas", "Mapas", "mapas", "Horno 3D: tiempo a ángulo fijo y a lo largo de la vida de la piquera.", self._mapas))
         g = analisis.grupo("Animación 3D")
-        g.grande(A("reproducir", "Reproducir", "calcular", "Horno 3D: reproduce o pausa la animación del vaciado (Espacio en la "
-                   "pestaña «Vista 3D»).", self._reproducir))
-        g.pequenos([A("al_inicio", "Al inicio", "restablecer", "Horno 3D: lleva la animación al inicio de la colada.",
+        g.grande(A("reproducir", "Reproducir", "calcular", "Horno 3D y olla → distribuidor: reproduce o pausa la animación del "
+                   "vaciado (Espacio en la pestaña «Vista 3D»).", self._reproducir))
+        g.pequenos([A("al_inicio", "Al inicio", "restablecer", "Horno 3D y olla → distribuidor: lleva la animación al inicio.",
                       self._al_inicio)])
 
         vista = c.pagina("Vista")
@@ -330,8 +330,10 @@ class VentanaEstudio(QMainWindow):
         directo = isinstance(self.actual(), PaginaTiempo)
         self.acciones["sensibilidad"].setEnabled(directo)
         self.acciones["restablecer"].setEnabled(directo)
-        for clave in ("mapas", "reproducir", "al_inicio"):
-            self.acciones[clave].setEnabled(not directo)
+        self.acciones["mapas"].setEnabled(not directo)
+        con_3d = getattr(self.actual(), "vista3d", None) is not None
+        for clave in ("reproducir", "al_inicio"):
+            self.acciones[clave].setEnabled(con_3d)
         self._actualizar_lectura()
 
     def _actualizar_lectura(self):
@@ -380,12 +382,12 @@ class VentanaEstudio(QMainWindow):
             self.actual().calcular_mapas()
 
     def _reproducir(self):
-        if isinstance(self.actual(), PaginaHorno):
+        if getattr(self.actual(), "vista3d", None) is not None:
             self._ir_a_pestana("Vista 3D")
             self.actual().vista3d.alternar()
 
     def _al_inicio(self):
-        if isinstance(self.actual(), PaginaHorno):
+        if getattr(self.actual(), "vista3d", None) is not None:
             self._ir_a_pestana("Vista 3D")
             self.actual().vista3d.ir_a(0.0)
 

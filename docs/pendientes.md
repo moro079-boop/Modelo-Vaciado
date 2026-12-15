@@ -28,6 +28,11 @@ se diga lo contrario.
   `docs/estilo-de-documentos.md`; falta el mismo cambio en Slide-Gate-Wear-Model, Ladle-Wear-Diagnosis-, LWD-EAF y Modelo-1D-TT,
   que no se modifican desde aquí.
 
+- **N9. Caída de la olla y altura del distribuidor.** Con los valores de ejemplo, la caída de 900 mm (supuesta) y la salida del
+  tubo a 300 mm sobre el fondo del distribuidor ponen el fondo de la olla a 1 200 mm, por debajo del nivel máximo del distribuidor
+  (1 300 mm, ejemplo). Ninguno es dato de planta; hace falta la caída real (piso de la olla a la salida del tubo largo) y la
+  altura del distribuidor para que la vista 3D y la contrapresión sean coherentes.
+
 ## Heredadas de LWD-EAF
 
 Decisiones abiertas de LWD-EAF sobre el modelo de vaciado, copiadas sin cambios del commit `d3c7ad2` de aquel repositorio. Las
