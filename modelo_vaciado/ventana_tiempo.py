@@ -230,9 +230,17 @@ class PaginaTiempo(QWidget):
         self.columna_datos = barra
 
         self.pestanas = QTabWidget()
+        self.vista3d = None
+        if self.tipo == "olla_distribuidor":          # la olla y el distribuidor en 3D, con la animación del vaciado
+            from .ventana_3d import Vista3D
+
+            self.vista3d = Vista3D()
+            self.pestanas.addTab(self.vista3d, "Vista 3D")
         self.lienzo_series = self._lienzo(2, 2)
-        self.pestanas.addTab(con_barra(self.lienzo_series), "Vaciado")
+        self.pagina_series = con_barra(self.lienzo_series)
+        self.pestanas.addTab(self.pagina_series, "Vaciado")
         esquema = QWidget()
+        self.pagina_esquema = esquema
         ev = QVBoxLayout(esquema)
         self.lienzo_esquema = self._lienzo()
         self.instante = QSlider(Qt.Orientation.Horizontal)
@@ -478,21 +486,27 @@ class PaginaTiempo(QWidget):
             self.avisos.setText("".join(f"<p style='color:{P['ALARMA']}'><b>Aviso a los {t:.0f} s.</b> {x}</p>" for t, x in avisos))
         else:
             self.avisos.setText(f"<span style='color:{P['CORRECTO']}'><b>Sin avisos.</b> El recipiente llega al acero final.</span>")
-        self._sucias = {"series", "esquema"}
+        self._sucias = {"series", "esquema"} | ({"vista3d"} if self.vista3d is not None else set())
         self._dibujar_pendientes()
         self._avisar()
         return True
 
     def _dibujar_pendientes(self):
         """Dibuja la pestaña visible si quedó por redibujar."""
-        visible = {0: "series", 1: "esquema"}.get(self.pestanas.currentIndex())
+        actual = self.pestanas.currentWidget()
+        visible = ("series" if actual is self.pagina_series else "esquema" if actual is self.pagina_esquema
+                   else "vista3d" if actual is not None and actual is self.vista3d else None)
         if self.resultado is None or visible not in self._sucias:
             return
         self._sucias.discard(visible)
         if visible == "series":
             self._dibujar_series(self.lienzo_series, [(self.resultado.nombre, self.resultado)])
-        else:
+        elif visible == "esquema":
             self._dibujar_esquema()
+        else:
+            from .vista3d_olla import EscenaOlla
+
+            self.vista3d.poner_escena(EscenaOlla(self.resultado, self.escenario_corrido))
 
     def tiempo_texto(self) -> str:
         if self.resultado is None:

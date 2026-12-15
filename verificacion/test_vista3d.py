@@ -95,3 +95,66 @@ def test_dibujo_y_animacion(caso, tmp_path):
     v.elegir("horno")
     assert not v.acciones["reproducir"].isEnabled()
     v.close()
+
+
+def test_escena_de_la_olla_y_el_distribuidor():
+    from pathlib import Path
+
+    from modelo_vaciado import escenarios as es
+    from modelo_vaciado.olla import GeometriaOlla
+    from modelo_vaciado import colada_continua as cc
+    from modelo_vaciado.vista3d_olla import EscenaOlla
+
+    ejemplos = Path(__file__).resolve().parent.parent / "ejemplos" / "olla_distribuidor"
+    e = es.abrir(ejemplos / "01_olla_pesqueria.json")
+    r = es.correr(e)
+    esc = EscenaOlla(r, e)
+    # el perfil de revolución sale de la tabla de la olla: su radio es el de la cara caliente (regla del LWD), a 1 % (paso de capa)
+    g = GeometriaOlla.de_datos(cc.cargar_planta("pesqueria")["olla"])
+    z = 1500.0
+    tabla_piso = float(g.espesor_piso)
+    assert esc.perfil.radio(z) == pytest.approx(float(g.radio_cara_caliente(np.array([tabla_piso + z]))[0]), rel=0.01)
+    assert esc.z_orificio == pytest.approx(e["destino"]["altura_salida_mm"] + e["hidraulica"]["caida_mm"])
+    assert esc.nivel_distribuidor(0) == e["destino"]["nivel_mm"]                 # a nivel constante
+    assert esc.velocidad == 300 and "t en la olla" in esc.texto(0)
+
+    e2 = es.abrir(ejemplos / "04_llenado_distribuidor.json")
+    r2 = es.correr(e2)
+    esc2 = EscenaOlla(r2, e2)
+    assert esc2.nivel_distribuidor(0) < esc2.nivel_distribuidor(len(r2.t) - 1)  # el distribuidor se llena
+    e3 = es.abrir(ejemplos / "06_chorro_libre.json")
+    esc3 = EscenaOlla(es.correr(e3), e3)
+    assert esc3.nivel_distribuidor(5) < esc3.distribuidor.salida_tubo           # chorro libre: baño bajo la salida del tubo
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    for escena in (esc, esc2, esc3):
+        escena.dibujar(ax, len(escena.t) // 2, {"pared": "#999", "corte": "#000", "acero": "#F3A847", "acero_corte": "#D9822B",
+                                                "piso": "#B39560"})
+    plt.close(fig)
+
+
+def test_vista_3d_en_la_ventana_de_la_olla():
+    pytest.importorskip("PySide6")
+    from modelo_vaciado.estudio.ventana import VentanaEstudio, preparar
+    from modelo_vaciado.ventana import aplicacion_qt
+
+    preparar(aplicacion_qt(), "oscuro")
+    v = VentanaEstudio()
+    v.elegir("olla")
+    p = v.actual()
+    assert p.pestanas.tabText(0) == "Vista 3D" and p.vista3d.resultado is p.resultado
+    assert p.vista3d.velocidad.currentData() == 300 and v.acciones["reproducir"].isEnabled()
+    v._reproducir()
+    assert p.vista3d.reproduciendo
+    p.campos["diametro_mm"].setValue(80.0)
+    p._reloj.timeout.emit()                                    # el recálculo en vivo lleva el resultado nuevo a la vista 3D
+    assert p.vista3d.resultado is p.resultado and p.vista3d._t == 0.0
+    assert p.resultado.tiempo / 60 == pytest.approx(36.7, abs=0.2)
+    assert v.paginas["horno"].vista3d is None
+    v.close()
