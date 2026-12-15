@@ -275,7 +275,7 @@ def construir() -> Path:
         ["Pérdidas explícitas y carga hasta la salida del canal", "296", "60.7"],
         ["Área de paso de 400 cm² (Ø equivalente 225.7 mm)", "489", "36.8"],
     ], anchos=[6100, 1700, 2122], titulo="Cálculo directo del horno de Pesquería, de 450 t a 150 t")
-    d.figura(FIG / "ventana" / "horno_1440x880.png", 15.5,
+    d.figura(RAIZ / "docs" / "historial" / "ventana-tablero" / "horno_1440x880.png", 15.5,
              "Ventana de TapFlow con el escenario horno a olla en cálculo directo")
     d.subseccion("Cálculo detallado del horno")
     d.parrafo("La Tabla 5 resume el vaciado con la cavidad tridimensional y distintas formas de bascular. El basculado "
@@ -290,6 +290,30 @@ def construir() -> Path:
         ["Igual, con pérdidas explícitas y carga hasta la salida", "255", "70.6"],
         ["Escalones del proveedor, revestimiento gastado", "408", "44.1"],
     ], anchos=[6100, 1700, 2122], titulo="Vaciado del horno de Pesquería con la cavidad 3D, de 450 t a 150 t")
+    d.subseccion("Comparación entre el cálculo directo y el detallado")
+    d.parrafo("Las dos formas de cálculo del horno emplean la misma ecuación del caudal por el orificio (ec. (2)). La diferencia "
+              "está en cómo se obtiene, en cada instante, la altura del acero sobre la boca de la piquera, que fija la carga "
+              "motriz.")
+    d.lista([
+        "**Cálculo directo:** el horno se representa como un recipiente simple, prismático (área de la superficie libre "
+        "constante) o troncocónico, dimensionado con el tonelaje, la altura metalostática inicial y el talón bajo la piquera. "
+        "El horno permanece vertical durante toda la colada. El cálculo tarda milisegundos y, con el recipiente prismático, "
+        "tiene solución cerrada (ley de Torricelli), que el programa muestra como comprobación. Sirve para estimaciones "
+        "rápidas, para comparar diámetros o coeficientes de descarga y para estudiar un horno sin plano.",
+        "**Cálculo detallado:** el nivel del baño se obtiene de la cavidad tridimensional del horno, construida con su plano en "
+        "capas de 10 mm, para cada masa y cada ángulo. El horno bascula según la forma elegida (escalones, ángulo fijo o el "
+        "mayor ángulo que permite el panel refrigerado). Además, el cálculo entrega la carga segura, la carga mínima y el acero "
+        "que no puede salir, y admite el desgaste del revestimiento y la capa de escoria. Sirve para reproducir una colada de "
+        "una planta concreta.",
+    ])
+    d.parrafo("En el horno de Pesquería, de 450 t a 150 t, con la piquera de 200 mm y C_{d} = 0.731, el cálculo directo con el "
+              "recipiente prismático da 622 s (Tabla 4), y el detallado con el horno fijo a 0°, 613.5 s. En consecuencia, sin "
+              "basculado la simplificación del prisma introduce una diferencia inferior a 2 %. Sin embargo, con el basculado "
+              "continuo hasta lo que permite el panel, el cálculo detallado da 386 s (Tabla 5), un 38 % menos: al inclinar el "
+              "horno, el acero se concentra sobre la piquera y la carga motriz aumenta. Por ello, la diferencia principal entre "
+              "las dos formas de cálculo procede del basculado, que sólo representa el cálculo detallado.")
+    d.parrafo("Cabe mencionar que ninguna de las dos formas está validada con tiempos de vaciado medidos. Ambas dependen del "
+              "mismo coeficiente de descarga, que es el parámetro que falta calibrar con datos de planta.")
     d.subseccion("Olla y distribuidor")
     d.parrafo("La geometría de la olla de Pesquería (300 t) procede de su plano a través del LWD y el modelo reproduce sus "
               "marcas de llenado con una diferencia de 1.4 %. La Tabla 6 reúne seis casos de vaciado de la olla. Una válvula de "
@@ -303,7 +327,7 @@ def construir() -> Path:
         ["Chorro libre, válvula de 55 mm", "3 492", "58.2", "4 547"],
         ["Llenado del distribuidor sin salida a moldes, válvula de 80 mm (57 t)", "530", "8.8", "1 665"],
     ], anchos=[5600, 1300, 1400, 1622], titulo="Vaciado de la olla de Pesquería, 300 t")
-    d.figura(FIG / "ventana" / "olla_1440x880.png", 15.5,
+    d.figura(RAIZ / "docs" / "historial" / "ventana-tablero" / "olla_1440x880.png", 15.5,
              "Ventana de TapFlow con el escenario olla a distribuidor")
     d.subseccion("Datos y su procedencia")
     d.parrafo("Cada valor lleva su estado en el archivo de datos, en la ventana (con una marca y un color por estado) y en los "

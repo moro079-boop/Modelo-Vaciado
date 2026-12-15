@@ -4,6 +4,21 @@ Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidenci
 
 ## 2026-12-15
 
+### MV-012: Documento de integración: comparación entre el cálculo directo y el detallado
+
+- Motivo: pedido del usuario del 2026-12-15: agregar al documento de integración la explicación de la diferencia entre el tiempo de
+  vaciado con las variables del usuario y con la cavidad del horno.
+- Resultado: apartado 4.5 «Comparación entre el cálculo directo y el detallado» en
+  `docs/documento-de-integracion/TapFlow_documento_de_integracion.docx` (generado con `generador/generar_documento.py`): qué
+  representa cada forma de cálculo, para qué sirve, y la comparación en Pesquería (622 s con el prisma, 613.5 s con la cavidad a
+  0°, 386 s con basculado continuo). Sin tablas ni figuras nuevas: la numeración de tablas, figuras y ecuaciones no cambia; los
+  apartados 4.5 a 4.8 pasan a 4.6 a 4.9 (el texto no los cita por número).
+- Corrección del generador: las dos capturas de la ventana apuntaban a `docs/figuras/ventana/`, que pasó a
+  `docs/historial/ventana-tablero/` en MV-009; el generador fallaba. Ahora las toma de allí (son capturas de la ventana anterior).
+- Verificación: el documento se generó y se revisó convertido a PDF con LibreOffice (16 páginas; el apartado nuevo, en la 10).
+  Sin cambios de código ni de versión.
+- Pendientes: actualizar en Word el índice («Actualizar campo»); sustituir las dos capturas por las de la ventana «Estudio».
+
 ### MV-011: Vista 3D de la olla y del distribuidor (versión 0.5.0-preliminar)
 
 - Motivo: pedido del usuario del 2026-12-15: agregar la vista 3D también a la olla y al distribuidor.
