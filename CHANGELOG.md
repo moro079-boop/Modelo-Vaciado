@@ -2,6 +2,14 @@
 
 Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidencia y pendientes. La entrada más reciente va arriba.
 
+## 2026-12-17
+
+### MV-013: Sincronización del estilo de documentos (sección 11)
+
+- Motivo: indicación del usuario del 2026-12-17 (documentos centrados en los modelos matemáticos y no en el software). Origen: Modelo-Chatarra-NTE.
+- Resultado: `docs/estilo-de-documentos.md` con la sección 11 y skill `estilo-documentos` actualizado.
+- Impacto numérico: ninguno. Sin cambios de código ni de versión.
+
 ## 2026-12-15
 
 ### MV-012: Documento de integración: comparación entre el cálculo directo y el detallado
