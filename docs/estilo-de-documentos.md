@@ -122,6 +122,21 @@ excepción explícita.
 
 Todavía no hay reglas registradas.
 
+## 11. Enfoque de los documentos técnicos
+
+Los documentos técnicos, de tesis, de integración y de estudio ponen su énfasis en **los modelos matemáticos**: hipótesis,
+ecuaciones con sus símbolos y unidades, procedimiento de cálculo (con un ejemplo numérico y figuras que ayuden a
+interpretar cada ecuación), verificación, sensibilidad y límites de validez. Esta regla se agregó por indicación del autor
+(2026-12-17).
+
+- **Software y aplicaciones:** la interfaz, el empaquetado, la instalación y los detalles de Windows se resumen en una
+  sección breve (módulos de cálculo y pruebas) y se remiten al manual de uso; no ocupan el cuerpo del documento.
+- **Tiempos y recursos de cómputo:** se citan sólo cuando condicionan la elección del método numérico.
+- **Manuales de uso:** son la excepción, porque describen la operación del programa; incluyen una sección de fundamento
+  matemático que resume los pasos del modelo y remite al documento técnico.
+- **Presentaciones y guiones:** siguen el mismo enfoque (ecuaciones principales, alcance y limitaciones), con el software
+  limitado a una sección.
+
 ## Relación con las reglas de cada proyecto
 
 Las bitácoras y registros de cambios (`BITACORA.md`, `CHANGELOG.md`, `docs/pendientes.md`,
