@@ -29,7 +29,7 @@ from .horno3d import cavidad_general as cg
 from .horno3d.desgaste import Desgaste
 from .interfaz import tema, tema_qt
 from .interfaz.widgets import Selector, boton
-from .ventana_formulario import botonera, columna_derecha, con_barra, escala, formulario
+from .ventana_formulario import botonera, columna_derecha, con_barra, escala, formulario, nota_sin_comparar, rotulos_que_se_arrastran, tabla_de_detalle
 from .rutas import raiz
 from . import FORMATO_ESCENARIO, VERSION_MODELO
 from .datos import cargar, plantas_con_datos
@@ -65,6 +65,14 @@ def _numero(minimo, maximo, valor, paso=1.0, decimales=0, sufijo="") -> QDoubleS
     return s
 
 
+def vestir(ax) -> None:
+    """Los colores del tema en las marcas y la rejilla de unos ejes. Matplotlib crea las marcas al dibujar, ya fuera de
+    ``rc_context``: sin esto salen negras, ilegibles sobre el tema oscuro."""
+    ax.tick_params(color=P.get("EJES", P["TEXTO_3"]), labelcolor=P["TEXTO_3"], grid_color=P["BORDE"], grid_linewidth=0.6,
+                   grid_alpha=0.7)
+    ax.set_axisbelow(True)
+
+
 class Lienzo(FigureCanvasQTAgg):
     def __init__(self, filas=1, columnas=1):
         with matplotlib.rc_context(tema.estilo_matplotlib()):
@@ -73,8 +81,12 @@ class Lienzo(FigureCanvasQTAgg):
         super().__init__(self.figura)
 
     def limpiar(self):
+        for ax in self.figura.axes:
+            if not any(ax is e for e in self.ejes):
+                ax.remove()                     # un segundo eje («twinx») de un dibujo anterior
         for ax in self.ejes:
             ax.clear()
+            vestir(ax)
 
 
 class PaginaHorno(QWidget):
@@ -87,6 +99,7 @@ class PaginaHorno(QWidget):
         self.comparados: list = []          # (nombre, Resultado)
         self.observadores: list = []        # funciones que reciben la página tras cada cálculo (indicadores de la cabecera)
         self.esta_obsoleto = False
+        self.tiene_avisos = False           # el último cálculo falló o dejó un aviso
         from PySide6.QtCore import QTimer
 
         self._reloj = QTimer(self)            # recálculo 700 ms después del último cambio (el cálculo tarda unos 0,6 s)
@@ -118,21 +131,22 @@ class PaginaHorno(QWidget):
         f = formulario(col, "Colada")
         f.addRow("Nombre", self.nombre)
         f.addRow("Planta", self.planta)
-        f.addRow("Acero al inicio", self.acero_inicial)
-        f.addRow("Acero al final (talón)", self.acero_final)
+        f.addRow("Acero inicial", self.acero_inicial)
+        f.addRow("Acero final (talón)", self.acero_final)
         f.addRow("Escoria", self.escoria)
 
         self.pared = _numero(0, 100, 0, 5, 1, " %")
         self.piso = _numero(0, 100, 0, 5, 1, " %")
-        f = formulario(col, "Desgaste del revestimiento (capa de trabajo)")
+        f = formulario(col, "Desgaste")
         f.addRow("Pared", self.pared)
         f.addRow("Piso", self.piso)
 
         self.diametro = _numero(50, 500, 200, 5, 0, " mm")
         self.acortamiento = _numero(0, 1000, 0, 10, 0, " mm")
         f = formulario(col, "Piquera")
-        f.addRow("Diámetro del canal", self.diametro)
-        f.addRow("Boca más abajo (bloque gastado)", self.acortamiento)
+        f.addRow("Diámetro", self.diametro)
+        f.addRow("Boca más abajo", self.acortamiento)
+        self.acortamiento.setToolTip("Lo que baja la boca del canal por el desgaste del bloque de la piquera")
 
         self.modo = Selector()
         self.modo.addItem("Coeficiente de descarga", "cd")
@@ -144,10 +158,11 @@ class PaginaHorno(QWidget):
         self.k_entrada = _numero(0, 5, 0.5, 0.05, 2)
         self.rugosidad = _numero(0.01, 20, 1.0, 0.1, 2, " mm")
         self.viscosidad = _numero(0.001, 0.05, 0.006, 0.0005, 4, " Pa·s")
-        f = formulario(col, "Hidráulica del canal")
+        f = self._form_hidraulica = formulario(col, "Hidráulica")
         f.addRow("Modelo", self.modo)
         f.addRow("Carga medida hasta", self.referencia)
-        f.addRow("Coeficiente de descarga", self.cd)
+        f.addRow("C_d", self.cd)
+        self.cd.setToolTip("Coeficiente de descarga: v = C_d·√(2gH)")
         f.addRow("Pérdida de entrada K", self.k_entrada)
         f.addRow("Rugosidad", self.rugosidad)
         f.addRow("Viscosidad del acero", self.viscosidad)
@@ -160,16 +175,20 @@ class PaginaHorno(QWidget):
         self.pasos.setToolTip("ángulo:toneladas hasta las que el horno se queda en ese ángulo, separados por comas")
         self.angulo_fijo = _numero(0, 45, 8, 0.5, 1, "°")
         self.velocidad = _numero(0.05, 20, 1.0, 0.1, 2, " °/s")
-        self.instantaneo = QCheckBox("Basculado instantáneo")
-        f = formulario(col, "Basculado")
+        self.instantaneo = QCheckBox("Instantáneo")
+        f = self._form_basculado = formulario(col, "Basculado")
         f.addRow("Forma", self.tipo)
-        f.addRow("Escalones (ángulo:t)", self.pasos)
+        self._rotulo_pasos = QLabel("Escalones, ángulo:toneladas")
+        f.addRow(self._rotulo_pasos)
+        f.addRow(self.pasos)                  # a todo lo ancho: la lista no cabe en la columna de los valores
         f.addRow("Ángulo", self.angulo_fijo)
         f.addRow("Velocidad", self.velocidad)
         f.addRow("", self.instantaneo)
 
+        rotulos_que_se_arrastran(panel)
         self.boton_calcular = boton("Calcular", self.calcular, "acento")
         col.addWidget(self.boton_calcular)
+        self.boton_calcular.hide()                # la página se recalcula sola; F5 lo hace al momento
         col.addStretch(1)
         barra = QScrollArea()
         barra.setObjectName("Columna")
@@ -188,7 +207,10 @@ class PaginaHorno(QWidget):
         self._malla3d = (None, None)            # (clave, MallaHorno)
         self._vista3d_sucia = True
         self.pestanas.addTab(self.vista3d, "Vista 3D")
-        self.pestanas.currentChanged.connect(lambda _i: self._actualizar_vista3d())
+        self.reproductor = self.vista3d.reproductor
+        self.reproductor.cambio.connect(self._al_instante)
+        self._corte_sucio = True
+        self.pestanas.currentChanged.connect(lambda _i: (self._actualizar_vista3d(), self._actualizar_corte()))
         self.lienzo_colada = Lienzo(2, 2)
         self.pestanas.addTab(con_barra(self.lienzo_colada), "Colada")
         corte = QWidget()
@@ -196,11 +218,13 @@ class PaginaHorno(QWidget):
         self.lienzo_corte = Lienzo()
         self.instante = QSlider(Qt.Orientation.Horizontal)
         self.instante.setRange(0, 1000)
-        self.instante.valueChanged.connect(self._dibujar_corte)
+        self._i = 0                            # el instante dibujado en el corte
+        self.instante.valueChanged.connect(self._mover_corte)
         self.rotulo_instante = QLabel()
         cv.addWidget(con_barra(self.lienzo_corte), 1)
         cv.addWidget(self.rotulo_instante)
         cv.addWidget(self.instante)
+        self.pagina_corte = corte
         self.pestanas.addTab(corte, "Corte")
         self.lienzo_limites = Lienzo()
         self.pestanas.addTab(con_barra(self.lienzo_limites), "Límites")
@@ -215,7 +239,11 @@ class PaginaHorno(QWidget):
         kb.addWidget(b2)
         kb.addStretch(1)
         kv.addLayout(kb)
-        kv.addWidget(con_barra(self.lienzo_comparar), 1)
+        self.caja_comparar = con_barra(self.lienzo_comparar)
+        self.sin_comparar = nota_sin_comparar()
+        self.caja_comparar.hide()
+        kv.addWidget(self.caja_comparar, 1)
+        kv.addWidget(self.sin_comparar, 1)
         self.pestanas.addTab(comparar, "Comparar")
         self.pestanas.addTab(self._armar_mapas(), "Mapas")
         fila.addWidget(self.pestanas, 1)
@@ -333,9 +361,9 @@ class PaginaHorno(QWidget):
                 if not f.llega:
                     ax.annotate(f"quedan {f.queda:.0f} t", (f.angulo, f.tiempo), fontsize=7, color=P["ALARMA"])
             if self.resultado is not None:
-                ax.axhline(self.resultado.tiempo, color="#1F55D0", ls="--", lw=1)
+                ax.axhline(self.resultado.tiempo, color=P["ACENTO"], ls="--", lw=1)
                 ax.annotate(f"escenario: {self.resultado.tiempo:.0f} s", (0, self.resultado.tiempo), xytext=(4, 3),
-                            textcoords="offset points", color="#1F55D0", fontsize=8)
+                            textcoords="offset points", color=P["ACENTO"], fontsize=8)
             ax.set_xlabel("ángulo fijo, grados")
             ax.set_ylabel("tiempo de vaciado, s")
             ax.set_title("Tiempo a ángulo fijo", loc="left")
@@ -345,6 +373,7 @@ class PaginaHorno(QWidget):
             ax2 = ax.twinx()
             ax2.plot([c["colada"] for c in coladas], [c["diametro"] for c in coladas], color=P["AVISO"], lw=1, ls="--")
             ax2.set_ylabel("diámetro del canal, mm", color=P["AVISO"])
+            ax2.tick_params(color=P["AVISO"], labelcolor=P["AVISO"])
             ax2.grid(False)
             ax.set_xlabel("colada de la piquera")
             ax.set_ylabel("tiempo de vaciado, s")
@@ -353,14 +382,16 @@ class PaginaHorno(QWidget):
         return True
 
     def _habilitar(self):
+        """Sólo quedan a la vista los datos que usa el modelo elegido."""
         cd = self.modo.currentData() == "cd"
-        self.cd.setEnabled(cd)
+        self._form_hidraulica.setRowVisible(self.cd, cd)
         for w in (self.k_entrada, self.rugosidad, self.viscosidad):
-            w.setEnabled(not cd)
+            self._form_hidraulica.setRowVisible(w, not cd)
         tipo = self.tipo.currentData()
-        self.pasos.setEnabled(tipo == "escalones")
-        self.angulo_fijo.setEnabled(tipo == "fijo")
-        self.velocidad.setEnabled(not self.instantaneo.isChecked())
+        for w in (self._rotulo_pasos, self.pasos):
+            self._form_basculado.setRowVisible(w, tipo == "escalones")
+        self._form_basculado.setRowVisible(self.angulo_fijo, tipo == "fijo")
+        self._form_basculado.setRowVisible(self.velocidad, not self.instantaneo.isChecked())
 
     def _valores_de_la_planta(self):
         """Al elegir planta: su piquera, su Cd, su velocidad y su colada nominal."""
@@ -446,6 +477,7 @@ class PaginaHorno(QWidget):
             self.subtitular.setText("")
             self.tabla.setText("")
             self.avisos.setText(f"<span style='color:{P['ALARMA']}'><b>No se pudo calcular.</b> {error}</span>")
+            self.tiene_avisos = True
             for f in self.observadores:
                 f(self)
             return False
@@ -454,8 +486,8 @@ class PaginaHorno(QWidget):
         self.esta_obsoleto = False
         self.titular.setText(f"{r.tiempo:.0f} s")
         self.subtitular.setText(f"{r.tiempo / 60:.2f} min para {r.colado:.0f} t · caudal medio {r.caudal_medio * 60:.1f} t/min")
-        self.tabla.setText("<table cellspacing='3'>" + "".join(
-            f"<tr><td style='color:{P['TEXTO_2']}'>{a}</td><td align='right'><b>{b}</b></td></tr>" for a, b in filas_de_resultado(r)[4:10]) + "</table>")
+        self.tabla.setText(tabla_de_detalle(filas_de_resultado(r)[4:10]))
+        self.tiene_avisos = bool(r.eventos) or not r.motivo_fin.startswith("se alcanzó")
         if r.eventos:
             self.avisos.setText("".join(f"<p style='color:{P['ALARMA']}'><b>Aviso a los {t:.0f} s.</b> {texto}</p>" for t, texto in r.eventos))
         else:
@@ -463,12 +495,31 @@ class PaginaHorno(QWidget):
                                 if r.motivo_fin.startswith("se alcanzó") else f"<span style='color:{P['ALARMA']}'><b>{r.motivo_fin}.</b></span>")
         self._dibujar_series(self.lienzo_colada, [(r.nombre, r)])
         self._dibujar_limites()
-        self._dibujar_corte()
         self._vista3d_sucia = True
+        self.reproductor.poner(r)
         self._actualizar_vista3d()
         for f in self.observadores:
             f(self)
         return True
+
+    def _mover_corte(self, valor: int):
+        if self.resultado is not None:
+            self._i = int(round(valor / 1000 * (len(self.resultado.t) - 1)))
+            self._dibujar_corte()
+
+    def _al_instante(self):
+        """Otro instante u otro resultado en el reproductor: lleva el corte a él (se dibuja si está a la vista)."""
+        n, self._i = len(self.reproductor.resultado.t) - 1, self.reproductor.i
+        self.instante.blockSignals(True)
+        self.instante.setValue(round(1000 * self.reproductor.i / n) if n > 0 else 0)
+        self.instante.blockSignals(False)
+        self._corte_sucio = True
+        self._actualizar_corte()
+
+    def _actualizar_corte(self):
+        if self._corte_sucio and self.resultado is not None and self.pestanas.currentWidget() is self.pagina_corte:
+            self._corte_sucio = False
+            self._dibujar_corte()
 
     def tiempo_texto(self) -> str:
         if self.resultado is None:
@@ -538,7 +589,7 @@ class PaginaHorno(QWidget):
         r, e = self.resultado, self.escenario_corrido
         if r is None:
             return
-        i = min(len(r.t) - 1, int(round(self.instante.value() / 1000 * (len(r.t) - 1))))
+        i = min(len(r.t) - 1, self._i)
         ang, c = float(r.angulo[i]), r.contexto
         planta = planta_de(e["planta"])
         g = e.get("desgaste", {})
@@ -567,6 +618,8 @@ class PaginaHorno(QWidget):
                           np.array([yb, c.piquera.y_salida, c.piquera.y_salida, yb]))
             ax.plot(cx, cy, color=P["TEXTO_3"], lw=1.2)
             ax.plot([bx], [by], "o", color=P["ALARMA"], ms=6)
+            ax.annotate("boca de la piquera", (bx, by), xytext=(-16, -8), textcoords="offset points", ha="right",
+                        va="top", color=P["ALARMA"], fontsize=9)
             ax.plot([gx.min() - 700, bx], [by, by], color=P["ALARMA"], lw=0.8, ls=":")
             ax.plot([gx.min() - 500, gx.min() - 500], [by, nivel], color=P["ACERO_TEXTO"], lw=1.5)
             ax.annotate(f"{r.altura[i]:.0f} mm", (gx.min() - 500, 0.5 * (by + nivel)), xytext=(-10, 0), textcoords="offset points",
@@ -574,12 +627,12 @@ class PaginaHorno(QWidget):
             if c.panel is not None:
                 px, py = giro(*c.panel)
                 ax.plot([px], [py], "s", color=P["AVISO"], ms=6)
+                ax.annotate("esquina del panel refrigerado", (px, py), xytext=(8, 0), textcoords="offset points", va="center",
+                            color=P["AVISO"], fontsize=9)
             ax.set_aspect("equal")
             ax.set_xlim(gx.min() - 1800, gx.max() + 600)
             ax.set_ylim(min(cy.min(), gy.min()) - 300, gy.max() + 300)
-            ax.grid(False)
-            ax.set_xticks([])
-            ax.set_yticks([])
+            ax.set_axis_off()
             ax.set_title(f"Corte por el eje, la piquera a la izquierda — {ang:.1f}°, {r.masa[i]:.0f} t en el horno", loc="left")
         self.rotulo_instante.setText(f"Instante: {r.t[i]:.0f} s de {r.tiempo:.0f} s  ·  caudal {r.caudal[i] * 60:.1f} t/min  ·  "
                                      "● boca de la piquera   ■ esquina del panel refrigerado")
@@ -589,11 +642,16 @@ class PaginaHorno(QWidget):
     def anadir_a_comparacion(self):
         if self.resultado is not None:
             self.comparados.append((self.resultado.nombre, self.resultado))
-            self._dibujar_series(self.lienzo_comparar, self.comparados)
+            self._dibujar_comparacion()
 
     def vaciar_comparacion(self):
         self.comparados.clear()
-        self._dibujar_series(self.lienzo_comparar, [])
+        self._dibujar_comparacion()
+
+    def _dibujar_comparacion(self):
+        self.caja_comparar.setVisible(bool(self.comparados))
+        self.sin_comparar.setVisible(not self.comparados)
+        self._dibujar_series(self.lienzo_comparar, self.comparados)
 
     # -- archivos -----------------------------------------------------------------------------------------------------------
     def abrir(self):

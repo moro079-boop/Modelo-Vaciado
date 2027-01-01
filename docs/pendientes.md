@@ -1,6 +1,6 @@
 # Pendientes y decisiones abiertas
 
-Actualizado el 2026-11-24 (MV-005). Las decisiones son del usuario; las propuestas de esta lista no están aprobadas mientras no
+Actualizado el 2027-01-01 (MV-014). Las decisiones son del usuario; las propuestas de esta lista no están aprobadas mientras no
 se diga lo contrario.
 
 ## Decisiones tomadas por el usuario
@@ -27,6 +27,10 @@ se diga lo contrario.
 - **N7. Estilo de documentos en los demás repositorios.** Este repositorio ya figura en la lista de
   `docs/estilo-de-documentos.md`; falta el mismo cambio en Slide-Gate-Wear-Model, Ladle-Wear-Diagnosis-, LWD-EAF y Modelo-1D-TT,
   que no se modifican desde aquí.
+
+- **N10. Ventana simplificada (MV-014).** Propuesta en un PR en borrador: «Estudio» sin cinta, con una barra de herramientas
+  vertical, una sola línea de tiempo y sin botones ni cifras repetidas, con el criterio que ya se aplicó en la interfaz de
+  Modelo-Desgaste-SEN. Falta que el usuario la vea en su equipo y decida si sustituye a la ventana con cinta.
 
 - **N9. Caída de la olla y altura del distribuidor.** Con los valores de ejemplo, la caída de 900 mm (supuesta) y la salida del
   tubo a 300 mm sobre el fondo del distribuidor ponen el fondo de la olla a 1 200 mm, por debajo del nivel máximo del distribuidor

@@ -2,6 +2,39 @@
 
 Cada modificación agrega una entrada (`MV-NNN`) con motivo, resultado, evidencia y pendientes. La entrada más reciente va arriba.
 
+## 2027-01-01
+
+### MV-014: Ventana «Estudio» simplificada (versión 0.6.0-preliminar)
+
+- Estado: propuesto (PR en borrador, decisión N10 de `docs/pendientes.md`).
+- Motivo: pedido del usuario del 2027-01-01: renovar la interfaz del modelo de vaciado y simplificarla. Referencia: el criterio que
+  aprobó en Modelo-Desgaste-SEN (sin cinta, sin elementos repetidos y con un solo estilo).
+- Comportamiento anterior: las vistas estaban en la cinta y en el riel; el tiempo y el caudal medio, en la línea de cifras y en el
+  panel «Resultado»; la animación, en la cinta y en la vista 3D; cada vista tenía de cuatro a seis pestañas con nombres distintos.
+- Comportamiento resultante ([interfaz.md](docs/interfaz.md)):
+  - Menú con todos los comandos y barra de herramientas con ocho botones; ningún comando tiene dos botones.
+  - Un solo botón «Horno»; la forma (simplificado o cavidad 3D) se elige arriba de los datos. Tres hojas comunes: Vaciado, Análisis
+    y Comparar.
+  - Una línea de tiempo lleva el 3D, el corte, el esquema y las tendencias al mismo instante (`ventana_3d.Reproductor`). El horno
+    simplificado también se anima, con una olla esquemática que se llena.
+  - Los datos que no usa el modelo elegido no se muestran, las secciones plegadas enseñan sus valores y los avisos aparecen en una
+    franja sobre el dibujo.
+  - «Abrir» acepta un escenario de cualquier vista y pasa a la suya; «Exportar» añade la imagen de lo que se ve.
+- Correcciones:
+  - Los números de los ejes salían negros sobre el tema oscuro (Matplotlib crea las marcas al dibujar, fuera del estilo del tema).
+  - El cambio de tema perdía los datos del horno con cavidad 3D y las comparaciones.
+  - La rueda del ratón cambiaba un valor al desplazar el panel de datos.
+  - Cada recálculo de los mapas dejaba un eje de más en la gráfica.
+- Retirado: cinta, riel, búsqueda de comandos (Ctrl+K), plegado de la cinta (Ctrl+F1) y flechas de los campos numéricos.
+- Impacto numérico: ninguno. No cambia ningún archivo de cálculo, y la salida en texto de todos los ejemplos (`--tiempo`, cavidad 3D
+  y `--colada`) es idéntica a la de la versión 0.5.0.
+- Verificación (Linux, Python 3.13, PySide6 sin pantalla): `python -m pytest verificacion -q -p no:cacheprovider`: `59 passed`;
+  `ruff check .`: limpio; `python vaciado.py --probar-ventana --tema oscuro` y `--tema claro`: «ok». Un cuadro de la animación tarda
+  unos 50 ms. Las pruebas de la cinta y de la búsqueda de comandos se sustituyeron por las de la ventana nueva; en
+  `test_vista3d.py` cambió la comprobación de que el horno simplificado no se anima, porque ahora sí.
+- Pendientes: verla en un escritorio de Windows con escalado de 125 % y 150 %; las capturas del documento de integración siguen
+  siendo de una ventana anterior.
+
 ## 2026-12-17
 
 ### MV-013: Sincronización del estilo de documentos (sección 11)

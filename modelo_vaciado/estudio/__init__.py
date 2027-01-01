@@ -1,2 +1,2 @@
-"""La ventana de TapFlow, «Estudio»: cinta de comandos, riel de vistas, gráficas al centro y paneles acoplados, con tema oscuro
-(el de la primera vez) y claro. Se abre con ``python vaciado.py``."""
+"""La ventana de TapFlow, «Estudio»: barra de herramientas vertical, datos a la izquierda, el vaciado al centro con su línea de
+tiempo y el resultado a la derecha, con tema oscuro y claro."""

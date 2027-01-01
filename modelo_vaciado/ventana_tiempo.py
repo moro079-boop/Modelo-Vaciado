@@ -28,7 +28,7 @@ from .interfaz import tema
 from .interfaz.widgets import EtiquetaEstado, Selector, boton
 from .reporte_tiempo import AVISO, escribir_csv, escribir_excel, escribir_pdf, filas_de_resultado
 from .rutas import raiz
-from .ventana_formulario import botonera, columna_derecha, con_barra, escala, formulario
+from .ventana_formulario import botonera, columna_derecha, con_barra, escala, formulario, nota_sin_comparar, tabla_de_detalle
 
 P = tema.PALETA
 
@@ -130,6 +130,7 @@ class PaginaTiempo(QWidget):
         self._base = es.nuevo(tipo)
         self._cargando = False
         self._sucias: set = set()             # pestañas por redibujar
+        self.tiene_avisos = False             # el último cálculo falló o dejó un aviso
         from PySide6.QtCore import QTimer
 
         self._reloj = QTimer(self)
@@ -218,7 +219,7 @@ class PaginaTiempo(QWidget):
                 s.valueChanged.connect(lambda _v, k=k: self._cambio(k))
         self.boton_calcular = boton("Calcular", self.calcular, "acento")
         col.addWidget(self.boton_calcular)
-        self.boton_calcular.setVisible(not self.compacta)      # en la interfaz «Estudio», «Calcular» está en la cinta
+        self.boton_calcular.setVisible(not self.compacta)      # en «Estudio» se recalcula sola; F5 lo hace al momento
         col.addStretch(1)
         barra = QScrollArea()
         barra.setObjectName("Columna")
@@ -236,6 +237,13 @@ class PaginaTiempo(QWidget):
 
             self.vista3d = Vista3D()
             self.pestanas.addTab(self.vista3d, "Vista 3D")
+        if self.vista3d is not None:
+            self.reproductor = self.vista3d.reproductor
+        else:
+            from .ventana_3d import Reproductor
+
+            self.reproductor = Reproductor(self)
+        self.reproductor.cambio.connect(self._al_instante)
         self.lienzo_series = self._lienzo(2, 2)
         self.pagina_series = con_barra(self.lienzo_series)
         self.pestanas.addTab(self.pagina_series, "Vaciado")
@@ -245,7 +253,8 @@ class PaginaTiempo(QWidget):
         self.lienzo_esquema = self._lienzo()
         self.instante = QSlider(Qt.Orientation.Horizontal)
         self.instante.setRange(0, 1000)
-        self.instante.valueChanged.connect(self._dibujar_esquema)
+        self._i = 0                            # el instante dibujado en el esquema
+        self.instante.valueChanged.connect(self._mover_esquema)
         self.rotulo_instante = QLabel()
         ev.addWidget(con_barra(self.lienzo_esquema), 1)
         ev.addWidget(self.rotulo_instante)
@@ -254,7 +263,7 @@ class PaginaTiempo(QWidget):
         sens = QWidget()
         sv = QVBoxLayout(sens)
         sb = QHBoxLayout()
-        b = boton("Calcular la sensibilidad", self.calcular_sensibilidad, "acento")
+        b = self.boton_sensibilidad = boton("Calcular la sensibilidad", self.calcular_sensibilidad, "acento")
         texto = "Tiempo de vaciado al variar el diámetro del orificio y el coeficiente de descarga, con lo demás igual."
         b.setToolTip(texto)
         sb.addWidget(b)
@@ -277,7 +286,11 @@ class PaginaTiempo(QWidget):
         kb.addStretch(1)
         kv.addLayout(kb)
         self.lienzo_comparar = self._lienzo(1, 2)
-        kv.addWidget(con_barra(self.lienzo_comparar), 1)
+        self.caja_comparar = con_barra(self.lienzo_comparar)
+        self.sin_comparar = nota_sin_comparar()
+        self.caja_comparar.hide()
+        kv.addWidget(self.caja_comparar, 1)
+        kv.addWidget(self.sin_comparar, 1)
         self.pestanas.addTab(comparar, "Comparar")
         fila.addWidget(self.pestanas, 1)
 
@@ -470,23 +483,24 @@ class PaginaTiempo(QWidget):
             self.subtitular.setText("")
             self.tabla.setText("")
             self.avisos.setText(f"<span style='color:{P['ALARMA']}'><b>No se pudo calcular.</b> {error}</span>")
+            self.tiene_avisos = True
             self._avisar()
             return False
         self.resultado, self.escenario_corrido = r, e
         s = es.resumen(r)
         self.titular.setText(self.tiempo_texto())
         self.subtitular.setText(f"{r.tiempo:.0f} s para {r.colado:.1f} t · caudal medio {s['caudal_medio_t_min']:.1f} t/min")
-        self.tabla.setText("<table cellspacing='3'>" + "".join(
-            f"<tr><td style='color:{P['TEXTO_2']}'>{a}</td><td align='right'><b>{b}</b></td></tr>"
-            for a, b in filas_de_resultado(r)[3:] if not a.startswith("Fin")) + "</table>")
+        self.tabla.setText(tabla_de_detalle([f for f in filas_de_resultado(r)[4 if self.compacta else 3:] if not f[0].startswith("Fin")]))
         avisos = [(t, x) for t, x in r.eventos]
         if not r.terminado and not any(x == r.motivo_fin for _, x in avisos):
             avisos.append((r.tiempo, r.motivo_fin))
+        self.tiene_avisos = bool(avisos)
         if avisos:
             self.avisos.setText("".join(f"<p style='color:{P['ALARMA']}'><b>Aviso a los {t:.0f} s.</b> {x}</p>" for t, x in avisos))
         else:
             self.avisos.setText(f"<span style='color:{P['CORRECTO']}'><b>Sin avisos.</b> El recipiente llega al acero final.</span>")
         self._sucias = {"series", "esquema"} | ({"vista3d"} if self.vista3d is not None else set())
+        self.reproductor.poner(r)
         self._dibujar_pendientes()
         self._avisar()
         return True
@@ -507,6 +521,21 @@ class PaginaTiempo(QWidget):
             from .vista3d_olla import EscenaOlla
 
             self.vista3d.poner_escena(EscenaOlla(self.resultado, self.escenario_corrido))
+
+    def _mover_esquema(self, valor: int):
+        if self.resultado is not None:
+            self._i = int(round(valor / 1000 * (len(self.resultado.t) - 1)))
+            self._dibujar_esquema()
+
+    def _al_instante(self):
+        """Otro instante u otro resultado en el reproductor: lleva el esquema a él (se dibuja si está a la vista)."""
+        n, self._i = len(self.reproductor.resultado.t) - 1, self.reproductor.i
+        self.instante.blockSignals(True)
+        self.instante.setValue(round(1000 * self.reproductor.i / n) if n > 0 else 0)
+        self.instante.blockSignals(False)
+        self._sucias.add("esquema")
+        if self.pestanas.currentWidget() is self.pagina_esquema:
+            self._dibujar_pendientes()
 
     def tiempo_texto(self) -> str:
         if self.resultado is None:
@@ -541,7 +570,7 @@ class PaginaTiempo(QWidget):
         if r is None:
             return
         c = r.config
-        i = min(len(r.t) - 1, int(round(self.instante.value() / 1000 * (len(r.t) - 1))))
+        i = min(len(r.t) - 1, self._i)
         sobre = c.acero_inicial - c.talon
         masas = np.linspace(0, sobre * 1.15, 80)
         h = np.array([c.recipiente.altura(m) for m in masas])
@@ -562,7 +591,7 @@ class PaginaTiempo(QWidget):
             caida = max(c.caida, 150.0)
             ax.plot([-d / 2, -d / 2], [0, -caida], color=P["TEXTO_3"], lw=1.4)
             ax.plot([d / 2, d / 2], [0, -caida], color=P["TEXTO_3"], lw=1.4)
-            if r.caudal[i] > 0:
+            if r.caudal[i] > 0 and self.tipo != "horno_olla":
                 ax.annotate("", (0, -caida - 400), (0, -caida), arrowprops=dict(arrowstyle="-|>", color=P["ACERO_TEXTO"], lw=2))
             ax.plot([radio.max() * 1.15] * 2, [-c.caida, nivel], color=P["ACERO_TEXTO"], lw=1.4)
             ax.annotate(f"carga {r.carga[i]:.0f} mm", (radio.max() * 1.15, 0.5 * (nivel - c.caida)), xytext=(6, 0),
@@ -576,12 +605,33 @@ class PaginaTiempo(QWidget):
             ax.set_aspect("equal")
             ax.grid(False)
             ax.set_xticks([])
-            ax.set_ylabel("altura sobre el orificio, mm")
+            if self.tipo == "horno_olla":
+                self._dibujar_olla_que_recibe(ax, i, caida, radio.max())
+            else:
+                ax.set_ylabel("altura sobre el orificio, mm")
             forma = {"prismatica": "prismático", "troncoconica": "troncocónico", "tabulada": "de la planta"}.get(c.recipiente.forma, "")
-            ax.set_title(f"Recipiente equivalente ({forma}): {r.masa[i]:.1f} t a los {r.t[i] / 60:.1f} min", loc="left")
+            ax.set_title(f"Recipiente equivalente ({forma}): {r.masa[i]:.1f} t a los {r.t[i] / 60:.1f} min"
+                         + (". La olla es esquemática" if self.tipo == "horno_olla" else ""), loc="left")
         self.rotulo_instante.setText(f"Instante: {r.t[i]:.0f} s de {r.tiempo:.0f} s  ·  caudal {r.caudal[i] * 60:.1f} t/min  ·  "
                                      f"acero sobre el orificio {r.altura[i]:.0f} mm")
         self.lienzo_esquema.draw_idle()
+
+    def _dibujar_olla_que_recibe(self, ax, i: int, caida: float, radio_horno: float):
+        """Bajo el horno, el chorro y la olla que se llena con lo vaciado: las medidas de la olla son las del dibujo 3D del horno
+        (esquemáticas), y su llenado, la fracción del acero que ya salió."""
+        r = self.resultado
+        tope, alto, boca, fondo = -caida - 900.0, 2600.0, 1500.0, 1350.0
+        piso = tope - alto
+        f = float((r.masa[0] - r.masa[i]) / max(r.masa[0] - r.masa[-1], 1e-9))
+        nivel, medio = piso + alto * f, fondo + (boca - fondo) * f
+        ax.fill([-fondo, fondo, medio, -medio], [piso, piso, nivel, nivel], color=P["ACERO_LIQUIDO"], lw=0)
+        ax.plot([-boca, -fondo, fondo, boca], [tope, piso, piso, tope], color=P["CORAZA"], lw=2)
+        if r.caudal[i] > 0:
+            ancho = 1.5 + 7.0 * float(r.caudal[i] / r.caudal.max())
+            ax.plot([0, 0], [0, max(nivel, piso + 40.0)], color=P["ACERO_LIQUIDO"], lw=ancho, solid_capstyle="butt")
+        ax.set_xlim(-radio_horno * 1.32, radio_horno * 1.5)
+        ax.set_ylim(piso - 250, None)
+        ax.set_axis_off()
 
     def calcular_sensibilidad(self) -> bool:
         try:
@@ -638,12 +688,14 @@ class PaginaTiempo(QWidget):
 
     def _dibujar_comparacion(self):
         cols = colores()
+        self.caja_comparar.setVisible(bool(self.comparados))
+        self.sin_comparar.setVisible(not self.comparados)
         with matplotlib.rc_context(tema.estilo_matplotlib()):
             self.lienzo_comparar.limpiar()
             a, b = self.lienzo_comparar.ejes
             for i, (nombre, r) in enumerate(self.comparados):
                 a.plot(r.t / 60, r.masa, color=cols[i % len(cols)], lw=1.8, label=f"{nombre} ({r.tiempo / 60:.1f} min)")
-                b.barh(i, r.tiempo / 60, color=cols[i % len(cols)])
+                b.barh(i, r.tiempo / 60, height=0.45, color=cols[i % len(cols)])
             a.set_xlabel("tiempo, min")
             a.set_ylabel("acero en el recipiente, t")
             a.set_ylim(bottom=0)

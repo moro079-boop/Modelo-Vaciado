@@ -22,3 +22,4 @@ La versión se sube con cada cambio que lo amerite según este esquema (decisió
 | 0.3.0-preliminar | MV-008 | Interfaz «Estudio» (propuesta), con tema oscuro y claro, junto a la ventana de siempre |
 | 0.4.0-preliminar | MV-010 | Vista 3D del horno con la animación del vaciado; recálculo automático de la vista con la cavidad 3D |
 | 0.5.0-preliminar | MV-011 | Vista 3D de la olla y del distribuidor, con la animación del vaciado |
+| 0.6.0-preliminar | MV-014 | Ventana «Estudio» simplificada: barra de herramientas y menú en lugar de la cinta, una sola línea de tiempo, tendencias y animación del horno simplificado |
