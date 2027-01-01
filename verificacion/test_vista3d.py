@@ -92,8 +92,11 @@ def test_dibujo_y_animacion(caso, tmp_path):
     p._reloj.timeout.emit()
     assert not p.esta_obsoleto and p.vista3d.resultado is p.resultado and p.resultado.tiempo < 300
     assert p.vista3d._t == 0.0 and p.vista3d.reproduciendo           # el resultado nuevo empieza desde el inicio, sin pausar
-    v.elegir("horno")
-    assert not v.acciones["reproducir"].isEnabled()
+    v.elegir("horno")                                                # al salir de una vista, su animación se detiene
+    assert not p.vista3d.reproduciendo and p.pestanas is not v.lienzo.currentWidget()
+    assert v.acciones["reproducir"].isEnabled()                      # el esquema del horno simplificado también se anima (MV-014)
+    v.ver_dibujo(1)
+    assert not v.acciones["reproducir"].isEnabled()                  # en «Gráficas» no hay nada que animar
     v.close()
 
 

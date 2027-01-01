@@ -4,8 +4,8 @@ Este documento resume el diseño de la ventana de TapFlow, su icono y su nombre,
 
 ## 1. Ventana
 
-La ventana es «Estudio»: cinta de comandos, riel de vistas, gráficas al centro y paneles acoplados, con tema oscuro (el de la
-primera vez) y claro. Se describe en [interfaz.md](interfaz.md).
+La ventana es «Estudio»: barra de herramientas vertical, datos a la izquierda, el vaciado al centro con su línea de tiempo y el
+resultado a la derecha, con tema oscuro (el de la primera vez) y claro. Se describe en [interfaz.md](interfaz.md).
 
 ![TapFlow, tema oscuro](figuras/estudio/oscuro_horno.png)
 
@@ -24,7 +24,15 @@ El programa se llama **TapFlow**: *tap* es el vaciado del horno por la piquera y
 nombre de la ventana y del ejecutable; el repositorio
 (Modelo-Vaciado) y el paquete de Python (`modelo_vaciado`) conservan los suyos.
 
-## 4. Historial: ventana de tablero
+## 4. Historial: ventana con cinta
+
+Entre las versiones 0.3.0 y 0.5.0, «Estudio» tuvo una cinta de comandos con cuatro pestañas, un riel con tres vistas, una línea de
+cifras y las pestañas de cada vista bajo las gráficas. La versión 0.6.0 retiró lo que aparecía repetido
+([interfaz.md](interfaz.md) §7). Su código está en el commit `3d89131` y sus capturas, en `docs/historial/ventana-cinta/`
+([horno](historial/ventana-cinta/oscuro_horno.png), [horno 3D](historial/ventana-cinta/oscuro_horno3d.png),
+[olla](historial/ventana-cinta/oscuro_olla_3d.png), [análisis a 1 280 × 720](historial/ventana-cinta/claro_analisis_1280x720.png)).
+
+## 5. Historial: ventana de tablero
 
 Entre las versiones 0.2.0 y 0.3.0 la ventana fue un tablero: cabecera oscura con la marca y los dos escenarios como pasos, cuatro
 indicadores grandes y, debajo, cada página con sus datos en tarjetas, las gráficas y el resultado. Su código está en la rama
@@ -32,7 +40,7 @@ indicadores grandes y, debajo, cada página con sus datos en tarjetas, las gráf
 ([horno](historial/ventana-tablero/horno_1440x880.png), [olla](historial/ventana-tablero/olla_1440x880.png),
 [cavidad 3D](historial/ventana-tablero/horno_cavidad_3d_1440x880.png)).
 
-## 5. Historial: primera propuesta
+## 6. Historial: primera propuesta
 
 La primera propuesta tenía cuatro diseños (Magnesita, heredado de LWD-EAF; Colada, oscuro con navegación lateral; Plano,
 técnico con pestañas; y Turno, de alto contraste con tablero), cuatro iconos (Chorro, Torricelli, Reloj y Piquera) y seis opciones

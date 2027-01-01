@@ -8,9 +8,9 @@ alcance actual son dos escenarios:
 - **Olla → distribuidor**, por la válvula deslizante: con la olla de una planta o un recipiente que define el usuario, y con el
   distribuidor a nivel constante, llenándose o sin contrapresión.
 
-La vista del horno con su cavidad 3D muestra el horno en tres dimensiones y anima su vaciado.
+La ventana muestra el vaciado en tres dimensiones o en corte y lo anima en el tiempo.
 
-![TapFlow](docs/figuras/estudio/oscuro_horno.png)
+![TapFlow](docs/figuras/estudio/oscuro_horno3d.png)
 
 **Preliminar:** ningún parámetro hidráulico está validado con tiempos de vaciado medidos en planta. Cada dato lleva su estado
 (cota del plano, cálculo del proveedor, supuesto, ejemplo, dato del usuario) en la ventana y en los reportes.

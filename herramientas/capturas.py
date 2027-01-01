@@ -1,8 +1,7 @@
 """Capturas de la ventana sin pantalla, en sus dos temas: ``python -m herramientas.capturas``.
 
-Escribe en ``docs/figuras/estudio/`` las vistas del horno (cálculo directo, esquema, vista 3D a media colada y series de la
-cavidad 3D) y de la olla a 1 440 × 880, la
-cinta plegada y la pestaña «Análisis» a 1 280 × 720 (la pantalla más pequeña que se considera).
+Escribe en ``docs/figuras/estudio/`` las tres vistas a media colada, las gráficas, el análisis y la comparación a 1 440 × 880, y
+el horno con cavidad 3D a 1 280 × 720 (la pantalla más pequeña que se considera).
 """
 
 from __future__ import annotations
@@ -42,32 +41,31 @@ def estudio() -> int:
             print(ruta.relative_to(RAIZ))
 
         v.resize(1440, 880)
-        v.elegir("horno")
-        foto("horno")
-        v.actual().pestanas.setCurrentIndex(1)
-        foto("horno_esquema")
-        v.actual().pestanas.setCurrentIndex(0)
-        v.elegir("olla")
-        foto("olla_3d")
-        v.actual().pestanas.setCurrentIndex(1)
-        foto("olla")
-        v.actual().pestanas.setCurrentIndex(0)
+        for vista in ("horno", "horno3d", "olla"):
+            v.elegir(vista)
+            r = v.actual().reproductor
+            r.ir_a(r.duracion * 0.45)                     # el vaciado a media colada
+            foto(vista)
         v.elegir("horno3d")
-        vista = v.actual().vista3d
-        vista.ir_a(vista._duracion() * 0.45)              # la animación a media colada
-        foto("horno3d")
-        v.actual().pestanas.setCurrentIndex(1)
-        foto("horno3d_colada")
-        v.actual().pestanas.setCurrentIndex(0)
+        v.ver_dibujo(1)
+        foto("horno3d_corte")
+        v.ver_dibujo(2)
+        foto("horno3d_graficas")
+        v.ver_dibujo(0)
         v.elegir("horno")
-        v.cinta.plegar(True)
-        v.panel_resultado.hide()
-        foto("horno_cinta_plegada")
-        v.cinta.plegar(False)
-        v.panel_resultado.show()
-        v.cinta.elegir(1)
+        v.ver_hoja("analisis")
+        foto("horno_analisis")
+        p = v.actual()
+        v._anadir_a_comparacion()
+        p.campos["diametro_mm"].setValue(240.0)
+        p.nombre.setText("Piquera de 240 mm")
+        p.calcular()
+        v._anadir_a_comparacion()
+        foto("horno_comparar")
+        v.ver_hoja("vaciado")
+        v.elegir("horno3d")
         v.resize(1280, 720)
-        foto("analisis_1280x720")
+        foto("horno3d_1280x720")
         v.close()
     return 0
 

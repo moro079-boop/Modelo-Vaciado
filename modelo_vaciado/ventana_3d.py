@@ -14,7 +14,7 @@ import matplotlib
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSlider, QToolButton, QVBoxLayout, QWidget
 
 from . import vista3d as v3
@@ -28,6 +28,67 @@ def colores() -> dict:
     P = tema.PALETA
     return {"pared": P["TEXTO_3"], "corte": P["TEXTO"], "acero": P["ACERO_LIQUIDO"], "acero_corte": P.get("ACERO_CORTE", "#D9822B"),
             "piso": P.get("HACHURA", "#B39560")}
+
+
+class Reproductor(QObject):
+    """El instante que se muestra de un resultado y su reproducción a un múltiplo del tiempo real. Una página tiene uno solo: lo
+    siguen la vista 3D, el corte, el esquema, las tendencias y la línea de tiempo."""
+
+    cambio = Signal()                 # otro instante u otro resultado
+    estado = Signal()                 # empezó o se detuvo la reproducción, o cambió la velocidad
+
+    def __init__(self, padre=None, velocidad: int = 30):
+        super().__init__(padre)
+        self.resultado = None
+        self.t, self.i = 0.0, 0
+        self.velocidad = velocidad
+        self.reloj = QTimer(self)
+        self.reloj.setInterval(PASO_MS)
+        self.reloj.timeout.connect(self.avanzar)
+
+    @property
+    def duracion(self) -> float:
+        return float(self.resultado.t[-1]) if self.resultado is not None else 0.0
+
+    @property
+    def reproduciendo(self) -> bool:
+        return self.reloj.isActive()
+
+    def poner(self, resultado) -> None:
+        """Un resultado nuevo: vuelve al inicio y sigue reproduciéndose si lo estaba."""
+        self.resultado = resultado
+        self.ir_a(0.0)
+
+    def poner_velocidad(self, velocidad: int) -> None:
+        self.velocidad = int(velocidad)
+        self.estado.emit()
+
+    def ir_a(self, t: float) -> None:
+        if self.resultado is None:
+            return
+        self.t = min(max(t, 0.0), self.duracion)
+        self.i = min(int(np.searchsorted(self.resultado.t, self.t)), len(self.resultado.t) - 1)
+        self.cambio.emit()
+
+    def alternar(self) -> None:
+        if self.reproduciendo:
+            self.detener()
+        elif self.resultado is not None:
+            if self.t >= self.duracion:
+                self.ir_a(0.0)
+            self.reloj.start()
+            self.estado.emit()
+
+    def detener(self) -> None:
+        if self.reproduciendo:
+            self.reloj.stop()
+            self.estado.emit()
+
+    def avanzar(self) -> None:
+        t = self.t + PASO_MS / 1000.0 * float(self.velocidad)
+        if t >= self.duracion:
+            self.detener()
+        self.ir_a(t)
 
 
 class Lienzo3D(FigureCanvasQTAgg):
@@ -47,14 +108,17 @@ class Vista3D(QWidget):
         self.resultado = None
         self.malla: v3.MallaHorno | None = None
         self.escena = None
-        self._i = 0
-        self._t = 0.0
+        self._pendiente = False                   # el instante cambió con la vista oculta: se dibuja al mostrarla
+        self.reproductor = Reproductor(self)
+        self.reproductor.cambio.connect(self._al_cambiar)
+        self.reproductor.estado.connect(self._al_cambiar_estado)
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(4)
         self.lienzo = Lienzo3D()
         v.addWidget(self.lienzo, 1)
-        fila = QHBoxLayout()
+        self.controles = QWidget()                # los oculta la ventana «Estudio», que tiene su propia línea de tiempo
+        fila = QHBoxLayout(self.controles)
         fila.setContentsMargins(8, 0, 8, 4)
         self.boton = QToolButton()
         self.boton.setText("▶")
@@ -76,14 +140,12 @@ class Vista3D(QWidget):
             self.velocidad.addItem(texto, factor)
         self.velocidad.setCurrentIndex(1)
         self.velocidad.setToolTip("Velocidad de reproducción respecto del tiempo real")
+        self.velocidad.currentIndexChanged.connect(lambda _i: self.reproductor.poner_velocidad(self.velocidad.currentData()))
         fila.addWidget(self.velocidad)
         self.rotulo = QLabel("—")
         self.rotulo.setMinimumWidth(360)
         fila.addWidget(self.rotulo)
-        v.addLayout(fila)
-        self.reloj = QTimer(self)
-        self.reloj.setInterval(PASO_MS)
-        self.reloj.timeout.connect(self._avanzar)
+        v.addWidget(self.controles)
 
     # -- datos ---------------------------------------------------------------------------------------------------------------
     def poner(self, resultado, malla: v3.MallaHorno) -> None:
@@ -102,43 +164,56 @@ class Vista3D(QWidget):
             i = self.velocidad.findData(escena.velocidad)
             if i >= 0:
                 self.velocidad.setCurrentIndex(i)
-        self.ir_a(0.0)
+        if self.reproductor.resultado is not escena.resultado:
+            self.reproductor.poner(escena.resultado)
+        else:
+            self._al_cambiar()
 
     def _duracion(self) -> float:
-        return float(self.resultado.t[-1]) if self.resultado is not None else 0.0
+        return self.reproductor.duracion
+
+    @property
+    def _t(self) -> float:
+        return self.reproductor.t
+
+    @property
+    def _i(self) -> int:
+        return self.reproductor.i
 
     @property
     def reproduciendo(self) -> bool:
-        return self.reloj.isActive()
+        return self.reproductor.reproduciendo
 
     def alternar(self):
-        if self.reproduciendo:
-            self.reloj.stop()
-            self.boton.setText("▶")
-        elif self.resultado is not None:
-            if self._t >= self._duracion():
-                self._t = 0.0
-            self.reloj.start()
-            self.boton.setText("❚❚")
+        self.reproductor.alternar()
 
     def detener(self):
-        self.reloj.stop()
-        self.boton.setText("▶")
+        self.reproductor.detener()
 
     def ir_a(self, t: float) -> None:
-        if self.resultado is None:
-            return
-        self._t = min(max(t, 0.0), self._duracion())
-        self._i = int(np.searchsorted(self.resultado.t, self._t))
-        self._i = min(self._i, len(self.resultado.t) - 1)
-        self.dibujar()
+        self.reproductor.ir_a(t)
 
     def _avanzar(self):
-        self._t += PASO_MS / 1000.0 * float(self.velocidad.currentData())
-        if self._t >= self._duracion():
-            self._t = self._duracion()
-            self.detener()
-        self.ir_a(self._t)
+        self.reproductor.avanzar()
+
+    def _al_cambiar_estado(self):
+        self.boton.setText("❚❚" if self.reproduciendo else "▶")
+        i = self.velocidad.findData(self.reproductor.velocidad)
+        if i >= 0 and i != self.velocidad.currentIndex():
+            self.velocidad.setCurrentIndex(i)
+
+    def _al_cambiar(self):
+        if self.escena is None or self.escena.resultado is not self.reproductor.resultado:
+            return                                 # la escena del resultado nuevo llega con «poner_escena»
+        if self.isVisible():
+            self.dibujar()
+        else:
+            self._pendiente = True
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        if self._pendiente:
+            self.dibujar()
 
     # -- dibujo --------------------------------------------------------------------------------------------------------------
     def estado(self) -> v3.Estado:
@@ -147,6 +222,7 @@ class Vista3D(QWidget):
     def dibujar(self) -> None:
         if self.escena is None:
             return
+        self._pendiente = False
         ax = self.lienzo.ejes
         if self._dibujado():
             self.lienzo.elevacion, self.lienzo.azimut = ax.elev, ax.azim        # conserva el giro que haya hecho el usuario

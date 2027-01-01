@@ -42,55 +42,6 @@ def guardar(p, t, a, m):
     p.drawRect(QRectF(18, 34, 28, 20))
 
 
-def _hoja(p, t):
-    _pluma(p, t)
-    p.drawPolyline(_poli((40, 8), (14, 8), (14, 56), (50, 56), (50, 18), (40, 8), (40, 18), (50, 18)))
-
-
-def excel(p, t, a, m):
-    _hoja(p, t)
-    _pluma(p, a, 3)
-    for y in (28, 37, 46):
-        p.drawLine(QPointF(20, y), QPointF(44, y))
-    p.drawLine(QPointF(30, 24), QPointF(30, 50))
-
-
-def pdf(p, t, a, m):
-    _hoja(p, t)
-    _pluma(p, a, 4)
-    p.drawPolyline(_poli((22, 48), (22, 30), (30, 30), (32, 34), (30, 38), (22, 38)))
-    p.drawLine(QPointF(38, 30), QPointF(38, 48))
-
-
-def csv(p, t, a, m):
-    _hoja(p, t)
-    _pluma(p, a, 3)
-    for y in (28, 35, 42, 49):
-        p.drawLine(QPointF(20, y), QPointF(26, y))
-        p.drawLine(QPointF(31, y), QPointF(44, y))
-
-
-def calcular(p, t, a, m):
-    _relleno(p, a)
-    p.drawPolygon(_poli((18, 10), (54, 32), (18, 54)))
-
-
-def restablecer(p, t, a, m):
-    _pluma(p, t)
-    camino = QPainterPath(QPointF(48, 22))
-    camino.arcTo(QRectF(12, 12, 40, 40), 30, 300)
-    p.drawPath(camino)
-    _pluma(p, a)
-    p.drawPolyline(_poli((50, 8), (50, 22), (36, 22)))
-
-
-def copiar(p, t, a, m):
-    _pluma(p, t)
-    p.drawRoundedRect(QRectF(10, 10, 30, 34), 3, 3)
-    _pluma(p, a)
-    p.drawRoundedRect(QRectF(24, 22, 30, 34), 3, 3)
-
-
 def horno(p, t, a, m):
     _relleno(p, m)
     camino = QPainterPath(QPointF(12, 34))
@@ -103,14 +54,6 @@ def horno(p, t, a, m):
     p.drawLine(QPointF(4, 18), QPointF(60, 18))
     _pluma(p, a, 4)
     p.drawLine(QPointF(18, 56), QPointF(18, 62))
-
-
-def cubo(p, t, a, m):
-    _pluma(p, t)
-    p.drawPolygon(_poli((32, 8), (54, 20), (54, 44), (32, 56), (10, 44), (10, 20)))
-    p.drawPolyline(_poli((10, 20), (32, 32), (54, 20)))
-    _pluma(p, a)
-    p.drawLine(QPointF(32, 32), QPointF(32, 56))
 
 
 def olla(p, t, a, m):
@@ -134,16 +77,6 @@ def comparar(p, t, a, m):
     p.drawLine(QPointF(42, 16), QPointF(58, 16))
 
 
-def vaciar(p, t, a, m):
-    _pluma(p, t)
-    p.drawLine(QPointF(10, 16), QPointF(54, 16))
-    p.drawPolyline(_poli((24, 16), (24, 9), (40, 9), (40, 16)))
-    p.drawPolyline(_poli((15, 16), (19, 56), (45, 56), (49, 16)))
-    _pluma(p, a, 3)
-    p.drawLine(QPointF(28, 26), QPointF(28, 46))
-    p.drawLine(QPointF(36, 26), QPointF(36, 46))
-
-
 def sensibilidad(p, t, a, m):
     _pluma(p, t)
     p.drawPolyline(_poli((8, 8), (8, 56), (58, 56)))
@@ -156,61 +89,40 @@ def sensibilidad(p, t, a, m):
         p.drawEllipse(QPointF(x, y), 4, 4)
 
 
-def mapas(p, t, a, m):
-    _pluma(p, t, 3)
-    for i in range(4):
-        for j in range(4):
-            if (i + j) % 3 == 0:
-                _relleno(p, a)
-            elif (i + j) % 3 == 1:
-                _relleno(p, m)
-            else:
-                _pluma(p, t, 3)
-            p.drawRect(QRectF(8 + 12.5 * i, 8 + 12.5 * j, 10, 10))
-
-
-def tema_icono(p, t, a, m):
+def exportar(p, t, a, m):
     _pluma(p, t)
-    p.drawEllipse(QPointF(32, 32), 22, 22)
+    p.drawPolyline(_poli((10, 36), (10, 54), (54, 54), (54, 36)))
+    _pluma(p, a)
+    p.drawLine(QPointF(32, 42), QPointF(32, 10))
+    p.drawPolyline(_poli((20, 22), (32, 10), (44, 22)))
+
+
+def vaciado(p, t, a, m):
+    _relleno(p, m)
+    camino = QPainterPath(QPointF(32, 8))
+    camino.cubicTo(QPointF(40, 24), QPointF(50, 30), QPointF(50, 40))
+    camino.cubicTo(QPointF(50, 64), QPointF(14, 64), QPointF(14, 40))
+    camino.cubicTo(QPointF(14, 30), QPointF(24, 24), QPointF(32, 8))
+    p.drawPath(camino)
+    _pluma(p, t)
+    p.drawPath(camino)
+
+
+def reproducir(p, t, a, m):
+    _relleno(p, a)
+    p.drawPolygon(_poli((18, 10), (54, 32), (18, 54)))
+
+
+def pausa(p, t, a, m):
+    _relleno(p, a)
+    p.drawRect(QRectF(16, 12, 11, 40))
+    p.drawRect(QRectF(37, 12, 11, 40))
+
+
+def inicio(p, t, a, m):
     _relleno(p, t)
-    camino = QPainterPath(QPointF(32, 10))
-    camino.arcTo(QRectF(10, 10, 44, 44), 90, 180)
-    p.drawPath(camino)
-
-
-def panel(p, t, a, m):
-    _pluma(p, t)
-    p.drawRoundedRect(QRectF(8, 12, 48, 40), 3, 3)
-    _relleno(p, a)
-    p.drawRect(QRectF(40, 14, 14, 36))
-
-
-def cinta(p, t, a, m):
-    _pluma(p, t)
-    p.drawRoundedRect(QRectF(8, 12, 48, 40), 3, 3)
-    _relleno(p, a)
-    p.drawRect(QRectF(10, 14, 44, 10))
-
-
-def ayuda(p, t, a, m):
-    _pluma(p, t)
-    p.drawEllipse(QPointF(32, 32), 24, 24)
-    _pluma(p, a, 5)
-    camino = QPainterPath(QPointF(24, 24))
-    camino.cubicTo(QPointF(24, 12), QPointF(42, 12), QPointF(40, 26))
-    camino.cubicTo(QPointF(38, 32), QPointF(32, 32), QPointF(32, 38))
-    p.drawPath(camino)
-    p.drawPoint(QPointF(32, 46))
-
-
-def espacio(p, t, a, m):
-    _pluma(p, t)
-    p.drawRect(QRectF(8, 10, 48, 44))
-    p.drawLine(QPointF(8, 20), QPointF(56, 20))
-    _relleno(p, a)
-    p.drawRect(QRectF(42, 22, 12, 30))
-    _pluma(p, t, 3)
-    p.drawRect(QRectF(10, 22, 6, 30))
+    p.drawPolygon(_poli((52, 12), (20, 32), (52, 52)))
+    p.drawRect(QRectF(12, 12, 6, 40))
 
 
 def reloj_icono(p, t, a, m):
@@ -239,10 +151,8 @@ def reloj_icono(p, t, a, m):
 
 
 FIGURAS = {
-    "abrir": abrir, "guardar": guardar, "excel": excel, "pdf": pdf, "csv": csv, "calcular": calcular, "restablecer": restablecer,
-    "copiar": copiar, "horno": horno, "cubo": cubo, "olla": olla, "comparar": comparar, "vaciar": vaciar,
-    "sensibilidad": sensibilidad, "mapas": mapas, "tema": tema_icono, "panel": panel, "cinta": cinta, "ayuda": ayuda,
-    "espacio": espacio, "reloj": reloj_icono,
+    "horno": horno, "olla": olla, "vaciado": vaciado, "sensibilidad": sensibilidad, "comparar": comparar, "abrir": abrir,
+    "guardar": guardar, "exportar": exportar, "inicio": inicio, "reproducir": reproducir, "pausa": pausa, "reloj": reloj_icono,
 }
 
 

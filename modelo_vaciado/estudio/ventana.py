@@ -1,16 +1,13 @@
-"""La ventana de TapFlow, «Estudio»: las gráficas ocupan el centro y casi toda la ventana.
+"""La ventana de TapFlow, «Estudio»: el vaciado al centro, los datos a la izquierda y el resultado a la derecha.
 
-Acomodo, de arriba abajo y de izquierda a derecha:
+Tiene dos reglas: cada comando tiene un solo botón en pantalla (el menú es la lista completa, con sus atajos) y cada cifra se lee
+en un solo lugar.
 
-- **Cinta** (como en las aplicaciones de oficina): pestañas Inicio, Análisis, Vista y Ayuda, con grupos de comandos; se pliega
-  con un doble clic o Ctrl+F1. A la derecha, la búsqueda de comandos (Ctrl+K).
-- **Lectura**: una sola línea con la vista activa y las cuatro cifras del resultado.
-- **Riel** de vistas (izquierda): Horno → olla, Horno 3D y Olla → distribuidor.
-- **Lienzo** (centro): las gráficas de la vista, con sus pestañas abajo, como las hojas de un libro de cálculo.
-- **Paneles acoplados** (derecha, como en las aplicaciones de diseño): «Propiedades» (los datos, en secciones plegables, con
-  rótulos que se arrastran para cambiar el valor) y «Resultado». Se mueven, se desacoplan y se cierran; «Vista → Restablecer el
-  espacio de trabajo» los devuelve a su sitio.
-- **Barra de estado** con el tema (oscuro o claro) y la ayuda de lo que está bajo el puntero.
+- **Barra de herramientas** (izquierda): qué se vacía (Horno u Olla), qué se mira (Vaciado, Análisis o Comparar) y los archivos.
+- **Datos:** las secciones del escenario; las de uso menos frecuente abren plegadas, con un resumen de sus valores.
+- **Centro:** el nombre del escenario, las tres cifras del resultado, el dibujo (3D, corte, esquema o gráficas) y la línea de
+  tiempo, que lleva todo a un mismo instante. Un aviso del cálculo aparece en una franja sobre el dibujo.
+- **Resultado** (derecha): las series en el tiempo con su valor en el instante mostrado y el detalle del cálculo.
 
 El cálculo y las páginas están en ``ventana_tiempo.PaginaTiempo`` y ``ventana.PaginaHorno``: esta ventana reparte sus partes.
 """
@@ -19,47 +16,36 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QSettings, QStringListModel, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCompleter, QDockWidget, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-                               QMessageBox, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
+import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtWidgets import (QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMainWindow, QMenu,
+                               QMessageBox, QStackedWidget, QToolBar, QToolButton, QVBoxLayout, QWidget)
 
 from .. import VERSION_MODELO
 from .. import escenarios as es
 from ..interfaz import tema, tema_qt
 from ..reporte_tiempo import AVISO
+from ..rutas import raiz
 from ..ventana import FORMATO_ESCENARIO, NOMBRE_APP, Lienzo, PaginaHorno, aplicacion_qt, indicadores_de, precalentar
 from ..ventana_tiempo import PaginaTiempo
 from . import iconos, temas
-from .cinta import Cinta, accion
+from .piezas import LineaDeTiempo, Segmentos, Tendencias, vestir_datos
 
-VISTAS = (("horno", "Horno\n→ olla", "horno", "Horno (EAF) → olla: cálculo directo con tonelaje, altura metalostática y área de paso"),
-          ("horno3d", "Horno 3D", "cubo", "Horno (EAF) → olla con la cavidad 3D de la planta, el basculado y los límites del panel"),
-          ("olla", "Olla →\ndistrib.", "olla", "Olla → distribuidor: válvula deslizante y contrapresión del distribuidor"))
-NOMBRE_VISTA = {"horno": "Horno (EAF) → olla", "horno3d": "Horno (EAF) → olla · cavidad 3D", "olla": "Olla → distribuidor"}
+NOMBRE_VISTA = {"horno": "Horno simplificado", "horno3d": "Horno con cavidad 3D", "olla": "Olla con válvula deslizante"}
+# Lo que enseña cada hoja de cada vista: (texto del selector, pestaña de la página).
+HOJAS = {
+    "horno": {"vaciado": (("Esquema", "Esquema"), ("Gráficas", "Vaciado")), "analisis": (("Sensibilidad", "Sensibilidad"),),
+              "comparar": (("Comparar", "Comparar"),)},
+    "horno3d": {"vaciado": (("3D", "Vista 3D"), ("Corte", "Corte"), ("Gráficas", "Colada")),
+                "analisis": (("Límites", "Límites"), ("Mapas", "Mapas")), "comparar": (("Comparar", "Comparar"),)},
+    "olla": {"vaciado": (("3D", "Vista 3D"), ("Esquema", "Esquema"), ("Gráficas", "Vaciado")),
+             "analisis": (("Sensibilidad", "Sensibilidad"),), "comparar": (("Comparar", "Comparar"),)},
+}
+PLEGADAS = {"horno": (), "horno3d": ("Desgaste",), "olla": ("Hidráulica", "Distribuidor")}
+SIN_BARRA = ("Esquema", "Corte")                     # dibujos a escala: la barra de la gráfica no les sirve
 AJUSTES = (NOMBRE_APP, f"{NOMBRE_APP}-estudio")     # el nombre de los ajustes guardados no cambia
-
-
-class _Plegable(QObject):
-    """Un clic en el encabezado de una sección de «Propiedades» la pliega o la despliega."""
-
-    def __init__(self, encabezado: QLabel, cuerpo: QWidget):
-        super().__init__(encabezado)
-        self.encabezado, self.cuerpo = encabezado, cuerpo
-        self.titulo = encabezado.text().capitalize()
-        encabezado.setCursor(Qt.CursorShape.PointingHandCursor)
-        encabezado.installEventFilter(self)
-        self._pintar()
-
-    def _pintar(self):
-        self.encabezado.setText(("▾  " if self.cuerpo.isVisible() or not self.cuerpo.isHidden() else "▸  ") + self.titulo)
-
-    def eventFilter(self, objeto, evento):
-        if evento.type() == QEvent.Type.MouseButtonRelease:
-            self.cuerpo.setHidden(not self.cuerpo.isHidden())
-            self._pintar()
-            return True
-        return False
 
 
 class VentanaEstudio(QMainWindow):
@@ -71,8 +57,13 @@ class VentanaEstudio(QMainWindow):
         self.icono_cargado = not self.icono_app.isNull()
         self.setWindowIcon(self.icono_app)
         self.paginas: dict = {}
+        self.secciones: dict[str, list] = {}
         self._indices: dict[str, int] = {}
         self._clave = None
+        self._hoja = "vaciado"
+        self._dibujo: dict[tuple[str, str], int] = {}        # el dibujo elegido en cada hoja de cada vista
+        self._horno = "horno"                                # la forma del horno que se usó por última vez
+        self._analizado: dict = {}                           # el escenario de la última sensibilidad o mapa de cada vista
 
         e, vista = None, "horno"
         if ruta_escenario:
@@ -83,204 +74,169 @@ class VentanaEstudio(QMainWindow):
             vista = "horno3d" if e.get("formato") == FORMATO_ESCENARIO else ("olla" if e.get("tipo") == "olla_distribuidor" else "horno")
         self._ruta_3d = ruta_escenario if vista == "horno3d" else None
 
-        # centro: riel y lienzo
-        centro = QWidget()
-        centro.setObjectName("Fondo")
-        h = QHBoxLayout(centro)
-        h.setContentsMargins(0, 0, 0, 0)
-        h.setSpacing(0)
-        h.addWidget(self._armar_riel())
-        self.lienzo = QStackedWidget()
-        h.addWidget(self.lienzo, 1)
-        self.setCentralWidget(centro)
-
-        # paneles acoplados
-        self.pila_datos, self.pila_resultado = QStackedWidget(), QStackedWidget()
-        self.panel_datos = self._dock("Propiedades", self.pila_datos, "Propiedades")
-        self.panel_resultado = self._dock("Resultado", self.pila_resultado, "Resultado")
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.panel_datos)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.panel_resultado)
-        self.splitDockWidget(self.panel_datos, self.panel_resultado, Qt.Orientation.Vertical)
-        self.resizeDocks([self.panel_datos], [330], Qt.Orientation.Horizontal)
-        self.resizeDocks([self.panel_datos, self.panel_resultado], [560, 300], Qt.Orientation.Vertical)
-
-        # páginas
+        self._armar_comandos()
+        self._armar_menu()
+        self._armar_barra()
+        self._armar_centro()
+        self._armar_paneles()
         self._agregar("horno", PaginaTiempo("horno_olla", Lienzo, e if vista == "horno" else None, compacta=True))
         self._agregar("olla", PaginaTiempo("olla_distribuidor", Lienzo, e if vista == "olla" else None, compacta=True))
-
-        # cinta, lectura y barra de estado
-        arriba = QWidget()
-        v = QVBoxLayout(arriba)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(0)
-        self.cinta = Cinta(NOMBRE_APP, self.icono_app)
-        self._armar_cinta()
-        v.addWidget(self.cinta)
-        v.addWidget(self._armar_lectura())
-        self.setMenuWidget(arriba)
-        self._armar_estado()
+        self.statusBar().addPermanentWidget(QLabel(f"{NOMBRE_APP} {VERSION_MODELO}"))
+        self.statusBar().showMessage("Listo")
         self._estado_inicial = self.saveState()
 
         self.elegir(vista)
-        self.setMinimumSize(1180, 680)
-        self.resize(1480, 900)
+        self.setMinimumSize(1120, 680)
+        self.resize(1440, 880)
         QTimer.singleShot(1500, precalentar)
 
     # -- construcción --------------------------------------------------------------------------------------------------------
-    def _dock(self, titulo: str, contenido: QWidget, nombre: str) -> QDockWidget:
-        d = QDockWidget(titulo.upper(), self)
-        d.setObjectName(nombre)
-        d.setWidget(contenido)
-        d.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable | QDockWidget.DockWidgetFeature.DockWidgetFloatable
-                      | QDockWidget.DockWidgetFeature.DockWidgetClosable)
-        return d
+    def _armar_comandos(self):
+        """Todos los comandos: el botón y la entrada del menú de cada uno comparten la misma acción."""
+        self.acciones: dict[str, QAction] = {}
 
-    def _armar_riel(self) -> QWidget:
-        riel = QWidget()
-        riel.setObjectName("Riel")
-        v = QVBoxLayout(riel)
-        v.setContentsMargins(0, 6, 0, 6)
-        v.setSpacing(2)
-        self._grupo_riel = QButtonGroup(self)
-        self.botones_riel: dict[str, QToolButton] = {}
-        from PySide6.QtCore import QSize
+        def A(clave, texto, ayuda, al_activar, atajo=None, icono=None, corto=None, alternable=False):
+            a = QAction(texto, self)
+            if icono:
+                a.setIcon(iconos.icono(icono))
+            if corto:
+                a.setIconText(corto)
+            if atajo:
+                a.setShortcut(QKeySequence(atajo))
+            tecla = f"&nbsp;&nbsp;{QKeySequence(atajo).toString()}" if atajo else ""
+            a.setToolTip(f"<b>{texto}</b>{tecla}<br>{ayuda}")
+            a.setStatusTip(ayuda)
+            a.setCheckable(alternable)
+            a.triggered.connect(lambda _=False: al_activar())
+            self.addAction(a)
+            self.acciones[clave] = a
 
-        for i, (clave, texto, nombre_icono, ayuda) in enumerate(VISTAS):
-            b = QToolButton()
-            b.setObjectName("RielBoton")
-            b.setText(texto)
-            b.setIcon(iconos.icono(nombre_icono))
-            b.setIconSize(QSize(28, 28))
-            b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            b.setCheckable(True)
-            b.setToolTip(f"<b>{NOMBRE_VISTA[clave]}</b>&nbsp;&nbsp;Ctrl+{i + 1}<br>{ayuda}")
-            b.setStatusTip(ayuda)
-            b.clicked.connect(lambda _=False, c=clave: self.elegir(c))
-            self._grupo_riel.addButton(b, i)
-            v.addWidget(b)
-            self.botones_riel[clave] = b
-            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda c=clave: self.elegir(c))
-        v.addStretch(1)
-        return riel
+        A("vista_horno", "Horno simplificado", "Horno → olla con tonelaje, altura metalostática y área de paso.",
+          lambda: self.elegir("horno"), "Ctrl+1", alternable=True)
+        A("vista_horno3d", "Horno con cavidad 3D", "Horno → olla con la cavidad de la planta, el basculado y los límites del panel.",
+          lambda: self.elegir("horno3d"), "Ctrl+2", alternable=True)
+        A("vista_olla", "Olla → distribuidor", "Vaciado de la olla por la válvula deslizante, con el nivel del distribuidor.",
+          lambda: self.elegir("olla"), "Ctrl+3", "olla", "Olla", alternable=True)
+        A("hoja_vaciado", "Vaciado", "El vaciado en el tiempo: dibujo, línea de tiempo y gráficas.",
+          lambda: self.ver_hoja("vaciado"), "F2", "vaciado", alternable=True)
+        A("hoja_analisis", "Análisis", "Qué pasa con el tiempo si cambian los datos: sensibilidad, límites y mapas.",
+          lambda: self.ver_hoja("analisis"), "F3", "sensibilidad", alternable=True)
+        A("hoja_comparar", "Comparar", "Varios escenarios en las mismas gráficas.",
+          lambda: self.ver_hoja("comparar"), "F4", "comparar", alternable=True)
+        for claves in (("vista_horno", "vista_horno3d", "vista_olla"), ("hoja_vaciado", "hoja_analisis", "hoja_comparar")):
+            grupo = QActionGroup(self)
+            for c in claves:
+                grupo.addAction(self.acciones[c])
+        A("abrir", "Abrir…", "Abre un escenario guardado o uno de los ejemplos.", lambda: self.abrir(), "Ctrl+O", "abrir", "Abrir")
+        A("guardar", "Guardar…", "Guarda los datos en pantalla como escenario.", lambda: self.actual().guardar(), "Ctrl+S",
+          "guardar", "Guardar")
+        A("excel", "Libro de Excel…", "Resumen, datos con su estado y la serie, con gráficas.",
+          lambda: self.actual().exportar("xlsx"), "Ctrl+E")
+        A("pdf", "Informe en PDF…", "Resultado, datos con su estado y gráficas.", lambda: self.actual().exportar("pdf"), "Ctrl+P")
+        A("csv", "Serie en CSV…", "La serie en el tiempo.", lambda: self.actual().exportar("csv"))
+        A("imagen", "Imagen de lo que se ve…", "El dibujo o la gráfica en pantalla, como PNG.", self.exportar_imagen)
+        A("copiar", "Copiar resumen", "Copia el resultado en texto, para pegarlo en un informe.", self.copiar_resumen, "Ctrl+Shift+C")
+        A("salir", "Salir", "Cierra el programa.", self.close, "Ctrl+Q")
+        A("calcular", "Calcular ahora", "Calcula sin esperar al recálculo automático.", lambda: self.actual().calcular(), "F5")
+        A("restablecer", "Restablecer los valores", "Vuelve a los valores con que abre el escenario.", self._restablecer)
+        A("reproducir", "Reproducir o pausar", "Recorre el vaciado en el tiempo.", self._reproducir, "Space")
+        A("al_inicio", "Volver al inicio", "Lleva el vaciado a su comienzo.", self._al_inicio, "Home")
+        A("comparar", "Añadir a la comparación", "Añade el resultado actual a los escenarios que se comparan.",
+          self._anadir_a_comparacion, "Ctrl+D")
+        A("vaciar", "Vaciar la comparación", "Quita todos los escenarios de la comparación.", lambda: self.actual().vaciar_comparacion())
+        A("panel_datos", "Datos", "Muestra u oculta el panel de datos.", lambda: self._alternar_panel(self.panel_datos), "F7",
+          alternable=True)
+        A("panel_resultado", "Resultado", "Muestra u oculta el panel del resultado.",
+          lambda: self._alternar_panel(self.panel_resultado), "F8", alternable=True)
+        A("espacio", "Restablecer los paneles", "Devuelve los paneles a su sitio.", self.restablecer_espacio)
+        A("tema", "Tema claro", "Cambia entre el tema oscuro y el claro.", self.alternar_tema, "Ctrl+Shift+T", alternable=True)
+        self.acciones["tema"].setChecked(self.nombre_tema == "claro")
+        A("ayuda", "Guía rápida", "Cómo se usa la ventana y sus atajos.", self.mostrar_ayuda, "F1")
+        A("acerca", f"Acerca de {NOMBRE_APP}", "Versión, alcance y advertencia de los resultados.", self.acerca)
 
-    def _agregar(self, clave: str, pagina):
-        """Reparte las tres partes de una página: datos al panel «Propiedades», gráficas al lienzo y resultado al panel
-        «Resultado». Lo demás (botones de archivo, aviso al pie, tiempo grande) lo hacen aquí la cinta y la lectura."""
-        self.paginas[clave] = pagina
-        for w in (pagina.botones_archivo, pagina.pie, pagina.titular, pagina.rotulo_titular):
-            w.hide()
-        if hasattr(pagina, "obsoleto"):
-            pagina.obsoleto.setText("Datos cambiados: se recalcula en un momento.")
-        for columna in (pagina.columna_datos, pagina.columna_resultado):
-            columna.setMinimumWidth(0)
-            columna.setMaximumWidth(16777215)
-        from PySide6.QtCore import QSize
+    def _armar_menu(self):
+        barra = self.menuBar()
+        exportar = self.menu_exportar = QMenu("Exportar", self)
+        menus = (("&Archivo", ("abrir", "guardar", None, exportar, None, "salir")),
+                 ("&Cálculo", ("calcular", "restablecer", None, "reproducir", "al_inicio", None, "comparar", "vaciar")),
+                 ("&Ver", ("vista_horno", "vista_horno3d", "vista_olla", None, "hoja_vaciado", "hoja_analisis", "hoja_comparar", None,
+                           "panel_datos", "panel_resultado", "espacio", None, "tema")),
+                 ("A&yuda", ("ayuda", "acerca")))
+        self._llenar(exportar, ("excel", "pdf", "csv", "imagen", None, "copiar"))
+        for titulo, claves in menus:
+            self._llenar(barra.addMenu(titulo), claves)
 
-        for lienzo in pagina.pestanas.findChildren(Lienzo):
-            if getattr(lienzo, "barra", None) is not None:
-                lienzo.barra.setIconSize(QSize(16, 16))
-        pagina.pestanas.setTabPosition(pagina.pestanas.TabPosition.South)
-        pagina.pestanas.setDocumentMode(True)
-        for encabezado in pagina.columna_datos.findChildren(QLabel, "Encabezado"):
-            marco = encabezado.parentWidget()
-            cuerpos = [w for w in marco.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
-                       if w is not encabezado]
-            if cuerpos:
-                _Plegable(encabezado, cuerpos[0])
-        self._indices[clave] = self.lienzo.addWidget(pagina.pestanas)
-        self.pila_datos.addWidget(pagina.columna_datos)
-        self.pila_resultado.addWidget(pagina.columna_resultado)
-        pagina.observadores.append(lambda _p, c=clave: self._actualizar_lectura() if c == self._clave else None)
+    def _llenar(self, menu: QMenu, claves):
+        for c in claves:
+            if c is None:
+                menu.addSeparator()
+            elif isinstance(c, QMenu):
+                menu.addMenu(c)
+            else:
+                menu.addAction(self.acciones[c])
 
-    def _armar_cinta(self):
-        c = self.cinta
-        self.acciones = {}
+    def _armar_barra(self):
+        barra = self.barra = QToolBar("Herramientas")
+        barra.setObjectName("Herramientas")
+        barra.setMovable(False)
+        barra.setOrientation(Qt.Orientation.Vertical)
+        barra.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        barra.setIconSize(QSize(26, 26))
+        barra.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
+        # «Horno» lleva a la forma del horno que se usó por última vez; cuál es se elige arriba del panel de datos
+        horno = QAction(iconos.icono("horno"), "Horno", self)
+        horno.setCheckable(True)
+        horno.setToolTip("<b>Horno → olla</b><br>Simplificado o con la cavidad 3D de la planta: se elige arriba de los datos.")
+        horno.setStatusTip("Vaciado del horno (EAF) a la olla.")
+        horno.triggered.connect(lambda _=False: self.elegir(self._horno))
+        self.acciones["horno"] = horno
+        exportar = QAction(iconos.icono("exportar"), "Exportar", self)
+        exportar.setToolTip("<b>Exportar</b><br>Excel, PDF, CSV, imagen o el resumen en texto.")
+        exportar.setMenu(self.menu_exportar)
+        self.acciones["exportar"] = exportar
+        for c in ("horno", "vista_olla", None, "hoja_vaciado", "hoja_analisis", "hoja_comparar", None, "abrir", "guardar", "exportar"):
+            if c is None:
+                barra.addSeparator()
+            else:
+                barra.addAction(self.acciones[c])
+        for c in ("horno", "vista_olla", "hoja_vaciado", "hoja_analisis", "hoja_comparar", "abrir", "guardar", "exportar"):
+            b = barra.widgetForAction(self.acciones[c])
+            b.setFixedWidth(72)
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        barra.widgetForAction(exportar).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, barra)
 
-        def A(clave, *args, **kw):
-            self.acciones[clave] = accion(self, *args, **kw)
-            return self.acciones[clave]
-
-        inicio = c.pagina("Inicio")
-        g = inicio.grupo("Cálculo")
-        g.grande(A("calcular", "Calcular", "calcular", "Calcula ya el tiempo de vaciado con los datos de «Propiedades» (sin esperar "
-                   "al recálculo automático).", lambda: self.actual().calcular(), "F5"))
-        g.pequenos([A("restablecer", "Restablecer", "restablecer", "Vuelve a los valores con que abre el escenario.",
-                      self._restablecer)])
-        g = inicio.grupo("Escenario")
-        g.grande(A("abrir", "Abrir", "abrir", "Abre un escenario guardado (JSON) o uno de los ejemplos.", lambda: self.actual().abrir(),
-                   "Ctrl+O"))
-        g.grande(A("guardar", "Guardar", "guardar", "Guarda los datos en pantalla como escenario (JSON).",
-                   lambda: self.actual().guardar(), "Ctrl+S"))
-        g = inicio.grupo("Exportar")
-        g.pequenos([A("excel", "Excel", "excel", "Libro de Excel con el resumen, los datos con su estado y la serie, con gráficas.",
-                      lambda: self.actual().exportar("xlsx"), "Ctrl+E"),
-                    A("pdf", "PDF", "pdf", "Informe en PDF: resultado, datos con su estado y gráficas.",
-                      lambda: self.actual().exportar("pdf"), "Ctrl+P"),
-                    A("csv", "Serie (CSV)", "csv", "La serie en el tiempo, en CSV.", lambda: self.actual().exportar("csv"))])
-        g.pequenos([A("copiar", "Copiar resumen", "copiar", "Copia el resultado en texto, para pegarlo en un correo o un informe.",
-                      self.copiar_resumen, "Ctrl+Shift+C")])
-        g = inicio.grupo("Vista")
-        for clave, texto, nombre_icono, ayuda in VISTAS:
-            g.grande(A(f"vista_{clave}", texto.replace("\n", " "), nombre_icono, ayuda, lambda c=clave: self.elegir(c), alternable=True))
-
-        analisis = c.pagina("Análisis")
-        g = analisis.grupo("Comparación")
-        g.grande(A("comparar", "Añadir", "comparar", "Añade el resultado actual a la comparación de escenarios.",
-                   self._anadir_a_comparacion, "Ctrl+D"))
-        g.pequenos([A("vaciar", "Vaciar", "vaciar", "Quita todos los escenarios de la comparación.", self._vaciar_comparacion)])
-        g = analisis.grupo("Estudios")
-        g.grande(A("sensibilidad", "Sensibilidad", "sensibilidad", "Tiempo de vaciado al variar el diámetro del orificio y el "
-                   "coeficiente de descarga.", self._sensibilidad))
-        g.grande(A("mapas", "Mapas", "mapas", "Horno 3D: tiempo a ángulo fijo y a lo largo de la vida de la piquera.", self._mapas))
-        g = analisis.grupo("Animación 3D")
-        g.grande(A("reproducir", "Reproducir", "calcular", "Horno 3D y olla → distribuidor: reproduce o pausa la animación del "
-                   "vaciado (Espacio en la pestaña «Vista 3D»).", self._reproducir))
-        g.pequenos([A("al_inicio", "Al inicio", "restablecer", "Horno 3D y olla → distribuidor: lleva la animación al inicio.",
-                      self._al_inicio)])
-
-        vista = c.pagina("Vista")
-        g = vista.grupo("Tema")
-        g.grande(A("tema", "Oscuro / claro", "tema", "Cambia entre el tema oscuro y el claro.", self.alternar_tema, "Ctrl+Shift+T"))
-        g = vista.grupo("Paneles")
-        self.panel_datos.toggleViewAction().setIcon(iconos.icono("panel"))
-        self.panel_resultado.toggleViewAction().setIcon(iconos.icono("panel"))
-        g.pequenos([self.panel_datos.toggleViewAction(), self.panel_resultado.toggleViewAction()])
-        g.grande(A("espacio", "Restablecer", "espacio", "Devuelve los paneles a su sitio y despliega la cinta.",
-                   self.restablecer_espacio))
-        g = vista.grupo("Cinta")
-        g.grande(A("plegar", "Plegar", "cinta", "Pliega o despliega la cinta para dar más espacio a las gráficas.",
-                   lambda: self.cinta.plegar(not self.cinta.plegada), "Ctrl+F1"))
-
-        ayuda = c.pagina("Ayuda")
-        g = ayuda.grupo("Ayuda")
-        g.grande(A("ayuda", "Guía rápida", "ayuda", "Cómo se usa la ventana y sus atajos de teclado.", self.mostrar_ayuda, "F1"))
-        g.grande(A("acerca", f"Acerca de {NOMBRE_APP}", "reloj", "Versión, alcance y advertencia de los resultados.", self.acerca))
-
-        self.buscar = QLineEdit()
-        self.buscar.setObjectName("Buscar")
-        self.buscar.setPlaceholderText("Buscar un comando   Ctrl+K")
-        self.buscar.setClearButtonEnabled(True)
-        nombres = sorted({a.text().replace("\n", " ") for a in self.acciones.values()} | {"Propiedades", "Resultado"})
-        completador = QCompleter(QStringListModel(nombres, self), self)
-        completador.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        completador.setFilterMode(Qt.MatchFlag.MatchContains)
-        self.buscar.setCompleter(completador)
-        completador.activated.connect(self.ejecutar_comando)
-        self.buscar.returnPressed.connect(lambda: self.ejecutar_comando(self.buscar.text()))
-        c.agregar_a_la_derecha(self.buscar)
-        QShortcut(QKeySequence("Ctrl+K"), self, activated=lambda: (self.buscar.setFocus(), self.buscar.selectAll()))
-
-    def _armar_lectura(self) -> QWidget:
-        barra = QWidget()
-        barra.setObjectName("Lectura")
-        h = QHBoxLayout(barra)
-        h.setContentsMargins(12, 4, 12, 4)
-        h.setSpacing(22)
+    def _armar_centro(self):
+        centro = QWidget()
+        centro.setObjectName("Centro")
+        centro.setFocusPolicy(Qt.FocusPolicy.StrongFocus)       # al abrir, el foco no cae en ningún campo
+        v = QVBoxLayout(centro)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        cabecera = QWidget()
+        h = QHBoxLayout(cabecera)
+        h.setContentsMargins(20, 12, 20, 8)
+        h.setSpacing(28)
+        caja = QVBoxLayout()
+        caja.setSpacing(0)
+        fila = QHBoxLayout()
+        fila.setSpacing(8)
         self.lectura_vista = QLabel()
         self.lectura_vista.setObjectName("LecturaVista")
-        h.addWidget(self.lectura_vista)
+        fila.addWidget(self.lectura_vista)
+        insignia = QLabel("PRELIMINAR")
+        insignia.setObjectName("Insignia")
+        insignia.setToolTip(AVISO)
+        fila.addWidget(insignia)
+        fila.addStretch(1)
+        caja.addLayout(fila)
+        self.pila_nombre = QStackedWidget()
+        self.pila_nombre.setFixedHeight(36)
+        caja.addWidget(self.pila_nombre)
+        caja.addStretch(1)
+        h.addLayout(caja, 1)
         self.lecturas = []
-        for i in range(4):
+        for i in range(3):
             caja = QVBoxLayout()
             caja.setSpacing(0)
             rotulo, valor = QLabel(), QLabel("—")
@@ -290,68 +246,175 @@ class VentanaEstudio(QMainWindow):
             caja.addWidget(valor)
             h.addLayout(caja)
             self.lecturas.append((rotulo, valor))
-        h.addStretch(1)
-        insignia = QLabel("PRELIMINAR")
-        insignia.setObjectName("Insignia")
-        insignia.setToolTip(AVISO)
-        h.addWidget(insignia)
-        return barra
+        v.addWidget(cabecera)
+        self.franja = QLabel()
+        self.franja.setObjectName("Franja")
+        self.franja.setWordWrap(True)
+        self.franja.hide()
+        v.addWidget(self.franja)
+        fila = QHBoxLayout()
+        fila.setContentsMargins(20, 4, 20, 4)
+        self.selector = Segmentos()
+        self.selector.elegido.connect(self.ver_dibujo)
+        fila.addWidget(self.selector)
+        fila.addStretch(1)
+        v.addLayout(fila)
+        self.lienzo = QStackedWidget()
+        v.addWidget(self.lienzo, 1)
+        self.linea = LineaDeTiempo()
+        v.addWidget(self.linea)
+        self.setCentralWidget(centro)
+        centro.setFocus()
 
-    def _armar_estado(self):
-        e = self.statusBar()
-        e.showMessage("Listo. Arrastre el rótulo de un dato para cambiar su valor; Ctrl+K busca un comando; F1 abre la guía.")
-        b = QToolButton()
-        b.setText(f"Tema: {temas.NOMBRES[self.nombre_tema]}")
-        b.setToolTip("Cambiar entre el tema oscuro y el claro (Ctrl+Shift+T)")
-        b.clicked.connect(self.alternar_tema)
-        e.addPermanentWidget(b)
-        self.boton_tema = b
-        version = QLabel(f"{NOMBRE_APP} {VERSION_MODELO}")
-        e.addPermanentWidget(version)
+    def _armar_paneles(self):
+        datos = QWidget()
+        datos.setObjectName("Panel")
+        v = QVBoxLayout(datos)
+        v.setContentsMargins(0, 8, 0, 0)
+        v.setSpacing(0)
+        self.forma_horno = Segmentos(("Simplificado", "Cavidad 3D"), (
+            "El horno como un recipiente simple: tonelaje, altura metalostática y talón", "El horno de la planta, con basculado y límites"))
+        self.forma_horno.elegido.connect(lambda i: self.elegir(("horno", "horno3d")[i]))
+        caja = self._caja_forma = QWidget()
+        h = QHBoxLayout(caja)
+        h.setContentsMargins(12, 2, 12, 4)
+        h.addWidget(self.forma_horno, 1)
+        v.addWidget(caja)
+        self.pila_datos = QStackedWidget()
+        v.addWidget(self.pila_datos, 1)
+        datos.setMinimumWidth(286)
+        self.panel_datos = self._dock("Datos", datos)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.panel_datos)
+
+        resultado = QWidget()
+        resultado.setObjectName("Panel")
+        v = QVBoxLayout(resultado)
+        v.setContentsMargins(14, 12, 14, 8)
+        v.setSpacing(8)
+        self.tendencias = Tendencias()
+        v.addWidget(self.tendencias, 1)
+        self.pila_resultado = QStackedWidget()
+        v.addWidget(self.pila_resultado)
+        resultado.setMinimumWidth(270)
+        self.panel_resultado = self._dock("Resultado", resultado)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.panel_resultado)
+        self.resizeDocks([self.panel_datos, self.panel_resultado], [292, 288], Qt.Orientation.Horizontal)
+
+    def _dock(self, titulo: str, contenido: QWidget) -> QDockWidget:
+        d = QDockWidget(titulo, self)
+        d.setObjectName(titulo)
+        d.setWidget(contenido)
+        d.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable | QDockWidget.DockWidgetFeature.DockWidgetFloatable)
+        d.a_la_vista = True                     # lo que eligió el usuario; «Análisis» y «Comparar» ocultan «Resultado» aparte
+        return d
+
+    def _agregar(self, clave: str, pagina):
+        """Reparte las partes de una página: los datos a su panel, el nombre a la cabecera, los dibujos al centro y el detalle al
+        panel «Resultado». Lo que la ventana ya tiene en otro sitio (botones de archivo, tiempo grande, controles) se oculta."""
+        self.paginas[clave] = pagina
+        for w in (pagina.botones_archivo, pagina.pie, pagina.titular, pagina.rotulo_titular, pagina.subtitular):
+            w.hide()
+        if hasattr(pagina, "obsoleto"):
+            pagina.obsoleto.setMaximumHeight(0)           # la cifra principal en gris ya lo dice
+        if hasattr(pagina, "boton_sensibilidad"):
+            pagina.boton_sensibilidad.hide()              # se calcula al abrir «Análisis»
+        if pagina.vista3d is not None:
+            pagina.vista3d.controles.hide()
+        for w in (pagina.instante, pagina.rotulo_instante):
+            w.hide()
+        for columna in (pagina.columna_datos, pagina.columna_resultado):
+            columna.setMinimumWidth(0)
+            columna.setMaximumWidth(16777215)
+        self._llevar_nombre(pagina)
+        self.secciones[clave] = vestir_datos(pagina.columna_datos, PLEGADAS[clave])
+        detalle = pagina.columna_resultado.takeWidget()
+        detalle.layout().setContentsMargins(0, 0, 0, 0)
+        pagina.pestanas.tabBar().hide()
+        pagina.pestanas.setDocumentMode(True)
+        for i in range(pagina.pestanas.count()):
+            for lienzo in pagina.pestanas.widget(i).findChildren(Lienzo):
+                if getattr(lienzo, "barra", None) is not None:
+                    lienzo.barra.setIconSize(QSize(16, 16))
+                    lienzo.barra.setVisible(pagina.pestanas.tabText(i) not in SIN_BARRA)
+        self._indices[clave] = self.lienzo.addWidget(pagina.pestanas)
+        self.pila_datos.addWidget(pagina.columna_datos)
+        self.pila_resultado.addWidget(detalle)
+        pagina.reproductor.cambio.connect(lambda c=clave: self._al_instante(c))
+        pagina.observadores.append(lambda _p, c=clave: self._actualizar_lectura() if c == self._clave else None)
+
+    def _llevar_nombre(self, pagina):
+        """El nombre del escenario pasa a ser el título de la cabecera, donde se edita."""
+        for f in pagina.columna_datos.findChildren(QFormLayout):
+            if f.indexOf(pagina.nombre) >= 0:
+                rotulo = f.labelForField(pagina.nombre)
+                f.removeWidget(pagina.nombre)
+                f.removeWidget(rotulo)
+                rotulo.hide()
+                if not any(f.itemAt(i).widget() for i in range(f.count())):       # la sección sólo tenía el nombre
+                    f.parentWidget().parentWidget().hide()
+        pagina.nombre.setObjectName("Nombre")
+        pagina.nombre.setToolTip("Nombre del escenario: se edita aquí")
+        pagina.nombre.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        pagina.nombre.editingFinished.connect(pagina.nombre.clearFocus)
+        if isinstance(pagina, PaginaHorno):
+            pagina.nombre.editingFinished.connect(pagina._marcar_obsoleto)
+        self.pila_nombre.addWidget(pagina.nombre)
 
     # -- vistas ---------------------------------------------------------------------------------------------------------------
     def actual(self):
         return self.paginas[self._clave]
 
     def elegir(self, clave: str):
+        """Lleva la ventana a una vista: «horno» (simplificado), «horno3d» (cavidad de la planta) u «olla»."""
         if clave == "horno3d" and clave not in self.paginas:
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:
                 self._agregar("horno3d", PaginaHorno(self._ruta_3d))
             finally:
                 QApplication.restoreOverrideCursor()
+        if self._clave is not None and self._clave != clave:
+            self.actual().reproductor.detener()
         self._clave = clave
         i = self._indices[clave]
-        for pila in (self.lienzo, self.pila_datos, self.pila_resultado):
+        for pila in (self.lienzo, self.pila_datos, self.pila_resultado, self.pila_nombre):
             pila.setCurrentIndex(i)
-        self.botones_riel[clave].setChecked(True)
-        for c, *_ in VISTAS:
-            self.acciones[f"vista_{c}"].setChecked(c == clave)
-        directo = isinstance(self.actual(), PaginaTiempo)
-        self.acciones["sensibilidad"].setEnabled(directo)
-        self.acciones["restablecer"].setEnabled(directo)
-        self.acciones["mapas"].setEnabled(not directo)
-        con_3d = getattr(self.actual(), "vista3d", None) is not None
-        for clave in ("reproducir", "al_inicio"):
-            self.acciones[clave].setEnabled(con_3d)
+        horno = clave != "olla"
+        if horno:
+            self._horno = clave
+            self.forma_horno.marcar(0 if clave == "horno" else 1)
+        self._caja_forma.setVisible(horno)
+        self.acciones["horno"].setChecked(horno)
+        self.acciones[f"vista_{clave}"].setChecked(True)
+        self.acciones["restablecer"].setEnabled(isinstance(self.actual(), PaginaTiempo))
+        self.linea.seguir(self.actual().reproductor)
         self._actualizar_lectura()
+        self.ver_hoja(self._hoja)
 
-    def _actualizar_lectura(self):
-        if self._clave is None:
-            return
-        self.lectura_vista.setText(NOMBRE_VISTA[self._clave])
-        filas, estado = indicadores_de(self.actual())
-        for i, ((rotulo, valor), (texto, cifra)) in enumerate(zip(self.lecturas, filas)):
-            rotulo.setText(texto)
-            valor.setText(cifra)
-            if i == 0:
-                nombre = "LecturaObsoleta" if estado != "ok" else "LecturaPrincipal"
-                if valor.objectName() != nombre:
-                    valor.setObjectName(nombre)
-                    valor.style().unpolish(valor)
-                    valor.style().polish(valor)
-                valor.setToolTip({"obsoleto": "Los datos cambiaron: F5 para recalcular.",
-                                  "error": "No se pudo calcular: ver el panel «Resultado»."}.get(estado, ""))
+    def ver_hoja(self, hoja: str):
+        """«vaciado», «analisis» o «comparar» de la vista activa."""
+        self._hoja = hoja
+        self.acciones[f"hoja_{hoja}"].setChecked(True)
+        dibujos = HOJAS[self._clave][hoja]
+        self.selector.poner([d[0] for d in dibujos])
+        self.selector.setVisible(len(dibujos) > 1)
+        self.ver_dibujo(self._dibujo.get((self._clave, hoja), 0))
+
+    def ver_dibujo(self, i: int):
+        """El dibujo ``i`` de la hoja activa (3D, corte, esquema, gráficas…)."""
+        self._dibujo[(self._clave, self._hoja)] = i
+        self.selector.marcar(i)
+        pestana = HOJAS[self._clave][self._hoja][i][1]
+        self._ir_a_pestana(pestana)
+        graficas = pestana in ("Vaciado", "Colada")
+        self.linea.setVisible(self._hoja == "vaciado" and not graficas)
+        for clave in ("reproducir", "al_inicio"):
+            self.acciones[clave].setEnabled(self._hoja == "vaciado" and not graficas)
+        self.tendencias.setVisible(not graficas)                # en «Gráficas» las mismas series ya están al centro, con sus ejes
+        self.panel_resultado.setVisible(self.panel_resultado.a_la_vista and self._hoja == "vaciado")
+        self.acciones["panel_resultado"].setEnabled(self._hoja == "vaciado")
+        for d in (self.panel_datos, self.panel_resultado):
+            self.acciones[f"panel_{'datos' if d is self.panel_datos else 'resultado'}"].setChecked(d.a_la_vista)
+        self._analizar()
 
     def _ir_a_pestana(self, texto: str):
         p = self.actual().pestanas
@@ -359,47 +422,105 @@ class VentanaEstudio(QMainWindow):
             if p.tabText(i) == texto:
                 p.setCurrentIndex(i)
 
+    def _analizar(self):
+        """Calcula la sensibilidad o los mapas al abrirlos, o si cambian los datos con ellos a la vista."""
+        p = self.actual()
+        estudio = {"Sensibilidad": "calcular_sensibilidad", "Mapas": "calcular_mapas"}.get(
+            p.pestanas.tabText(p.pestanas.currentIndex()))
+        if self._hoja != "analisis" or estudio is None or p.resultado is None or indicadores_de(p)[1] != "ok":
+            return
+        if self._analizado.get(self._clave) is not p.escenario_corrido:
+            self._analizado[self._clave] = p.escenario_corrido
+            getattr(p, estudio)()
+
+    def _al_instante(self, clave: str):
+        if clave == self._clave:
+            self.tendencias.ir_a(self.actual().reproductor.i)
+
+    def _series(self):
+        """Las series del panel «Resultado»: (título, unidad, decimales, color, valores)."""
+        p, r, P = self.actual(), self.actual().resultado, tema.PALETA
+        acero, caudal, altura = P["ACERO_LIQUIDO"], P["ACENTO"], P["SERIE_2"]
+        if isinstance(p, PaginaHorno):
+            return [("Acero en el horno", "t", 0, acero, r.masa), ("Caudal", "t/min", 1, caudal, r.caudal * 60),
+                    ("Acero sobre la boca", "mm", 0, altura, r.altura), ("Ángulo de basculado", "°", 1, P["SERIE_5"], r.angulo)]
+        series = [("Acero en la olla" if self._clave == "olla" else "Acero en el horno", "t", 1, acero, r.masa), ("Caudal", "t/min", 1, caudal, r.caudal * 60),
+                  ("Acero sobre el orificio", "mm", 0, altura, r.altura)]
+        if not np.allclose(r.carga, r.altura):                   # sin caída ni contrapresión es la misma curva
+            series.append(("Carga motriz", "mm", 0, P["SERIE_5"], r.carga))
+        nivel = np.asarray(r.nivel_destino, dtype=float)
+        if np.isfinite(nivel).all() and np.ptp(nivel) > 1.0:
+            series.append(("Nivel del distribuidor", "mm", 0, P["SERIE_3"], nivel))
+        return series
+
+    def _actualizar_lectura(self):
+        if self._clave is None:
+            return
+        p = self.actual()
+        self.lectura_vista.setText(NOMBRE_VISTA[self._clave])
+        filas, estado = indicadores_de(p)
+        for i, ((rotulo, valor), (texto, cifra)) in enumerate(zip(self.lecturas, filas)):
+            rotulo.setText(texto)
+            valor.setText("—" if estado == "error" else cifra)
+            if i == 0:
+                nombre = "LecturaObsoleta" if estado != "ok" else "LecturaPrincipal"
+                if valor.objectName() != nombre:
+                    valor.setObjectName(nombre)
+                    valor.style().unpolish(valor)
+                    valor.style().polish(valor)
+                valor.setToolTip({"obsoleto": "Los datos cambiaron: se recalcula en un momento.",
+                                  "error": "No se pudo calcular: el motivo está en la franja."}.get(estado, ""))
+        self.franja.setText(p.avisos.text() if p.tiene_avisos else "")
+        self.franja.setVisible(p.tiene_avisos)
+        p.avisos.setVisible(not p.tiene_avisos)
+        if p.resultado is not None:
+            self.tendencias.poner(p.resultado.t, self._series(), p.reproductor)
+        self._analizar()
+
     # -- comandos -------------------------------------------------------------------------------------------------------------
+    def abrir(self):
+        """Abre un escenario de cualquier vista y lleva la ventana a la suya."""
+        carpeta = {"horno": "horno_olla", "horno3d": "horno_cavidad_3d", "olla": "olla_distribuidor"}[self._clave]
+        ruta, _ = QFileDialog.getOpenFileName(self, "Abrir escenario", str(raiz() / "ejemplos" / carpeta), "Escenario (*.json)")
+        if ruta:
+            self.abrir_ruta(ruta)
+
+    def abrir_ruta(self, ruta) -> bool:
+        try:
+            e = es.abrir(ruta)
+            if e.get("formato") == "lwd_eaf.vaciado.colada/1":
+                raise ValueError("Es una secuencia olla → distribuidor → moldes: se corre con «python vaciado.py --colada».")
+        except Exception as error:  # noqa: BLE001  (se muestra al usuario; la ventana sigue)
+            QMessageBox.warning(self, NOMBRE_APP, f"No se pudo abrir el escenario.\n{error}")
+            return False
+        self.elegir("horno3d" if e.get("formato") == FORMATO_ESCENARIO else "olla" if e.get("tipo") == "olla_distribuidor" else "horno")
+        return self.actual().abrir_ruta(ruta)
+
     def _restablecer(self):
         if isinstance(self.actual(), PaginaTiempo):
             self.actual().restablecer()
 
     def _anadir_a_comparacion(self):
         self.actual().anadir_a_comparacion()
-        self._ir_a_pestana("Comparar")
-
-    def _vaciar_comparacion(self):
-        self.actual().vaciar_comparacion()
-
-    def _sensibilidad(self):
-        if isinstance(self.actual(), PaginaTiempo):
-            self._ir_a_pestana("Sensibilidad")
-            self.actual().calcular_sensibilidad()
-
-    def _mapas(self):
-        if isinstance(self.actual(), PaginaHorno):
-            self._ir_a_pestana("Mapas")
-            self.actual().calcular_mapas()
+        self.ver_hoja("comparar")
 
     def _reproducir(self):
-        if getattr(self.actual(), "vista3d", None) is not None:
-            self._ir_a_pestana("Vista 3D")
-            self.actual().vista3d.alternar()
+        self.actual().reproductor.alternar()
 
     def _al_inicio(self):
-        if getattr(self.actual(), "vista3d", None) is not None:
-            self._ir_a_pestana("Vista 3D")
-            self.actual().vista3d.ir_a(0.0)
+        self.actual().reproductor.ir_a(0.0)
 
-    def ejecutar_comando(self, texto: str) -> bool:
-        t = texto.strip().lower()
-        for a in list(self.acciones.values()) + [self.panel_datos.toggleViewAction(), self.panel_resultado.toggleViewAction()]:
-            if a.text().replace("\n", " ").lower() == t and a.isEnabled():
-                self.buscar.clear()
-                a.trigger()
-                return True
-        self.statusBar().showMessage(f"No hay un comando «{texto}».", 4000)
-        return False
+    def exportar_imagen(self):
+        ruta, _ = QFileDialog.getSaveFileName(self, "Guardar la imagen", "vaciado.png", "Imagen (*.png)")
+        if ruta:
+            self.guardar_imagen(ruta)
+
+    def guardar_imagen(self, ruta) -> bool:
+        lienzos = [w for w in self.actual().pestanas.currentWidget().findChildren(FigureCanvasQTAgg) if not w.isHidden()]
+        if not lienzos:
+            return False
+        lienzos[0].figura.savefig(ruta, dpi=200, facecolor=tema.PALETA["PAPEL"])
+        return True
 
     def resumen_texto(self) -> str:
         p = self.actual()
@@ -419,11 +540,16 @@ class VentanaEstudio(QMainWindow):
             QApplication.clipboard().setText(f"{NOMBRE_APP} {VERSION_MODELO}. {AVISO}\n{texto}")
             self.statusBar().showMessage("Resumen copiado al portapapeles.", 4000)
 
+    def _alternar_panel(self, panel: QDockWidget):
+        panel.a_la_vista = not panel.a_la_vista
+        panel.setVisible(panel.a_la_vista)
+        self.ver_hoja(self._hoja)
+
     def restablecer_espacio(self):
         self.restoreState(self._estado_inicial)
+        self.panel_datos.a_la_vista = self.panel_resultado.a_la_vista = True
         self.panel_datos.show()
-        self.panel_resultado.show()
-        self.cinta.plegar(False)
+        self.ver_hoja(self._hoja)
 
     def alternar_tema(self):
         cambiar_tema(self, "claro" if self.nombre_tema == "oscuro" else "oscuro")
@@ -437,34 +563,43 @@ class VentanaEstudio(QMainWindow):
                           f"<br><br>{AVISO}")
 
     # -- sesión --------------------------------------------------------------------------------------------------------------
+    def _paneles(self) -> str:
+        return ",".join(n for n, d in (("datos", self.panel_datos), ("resultado", self.panel_resultado)) if d.a_la_vista)
+
+    def _poner_paneles(self, texto: str):
+        self.panel_datos.a_la_vista, self.panel_resultado.a_la_vista = "datos" in texto, "resultado" in texto
+        self.panel_datos.setVisible(self.panel_datos.a_la_vista)
+        self.ver_hoja(self._hoja)
+
     def recordar(self, ajustes: QSettings):
         ajustes.setValue("geometria", self.saveGeometry())
-        ajustes.setValue("estado", self.saveState())
+        ajustes.setValue("acomodo", self.saveState())           # «estado» era el de la ventana con cinta: no sirve aquí
+        ajustes.setValue("paneles", self._paneles())
         ajustes.setValue("vista", self._clave)
-        ajustes.setValue("cinta_plegada", self.cinta.plegada)
         ajustes.setValue("tema", self.nombre_tema)
 
     def restaurar(self, ajustes: QSettings, vista: bool = True):
         if ajustes.value("geometria") is not None:
             self.restoreGeometry(ajustes.value("geometria"))
-        if ajustes.value("estado") is not None:
-            self.restoreState(ajustes.value("estado"))
-        self.cinta.plegar(str(ajustes.value("cinta_plegada", "false")).lower() == "true")
+        if ajustes.value("acomodo") is not None:
+            self.restoreState(ajustes.value("acomodo"))
+        self._poner_paneles(str(ajustes.value("paneles", "datos,resultado")))
         if vista and ajustes.value("vista") in ("horno", "olla", "horno3d"):
             self.elegir(ajustes.value("vista"))
 
 
 GUIA = """<b>Cómo se usa</b><br>
-1. Elija la vista en el riel de la izquierda: horno → olla, horno con su cavidad 3D, u olla → distribuidor.<br>
-2. Cambie los datos en el panel «Propiedades». El resultado se actualiza solo (en la vista 3D, casi un segundo después).<br>
-3. Lea el resultado en la línea de cifras de arriba y el detalle en el panel «Resultado».<br><br>
+1. Elija a la izquierda qué se vacía: el horno o la olla. El horno puede ser simplificado o el de la planta, con su cavidad 3D.<br>
+2. Cambie los datos. El resultado se actualiza solo.<br>
+3. Lea el tiempo arriba, y mueva la línea de tiempo para ver el vaciado en cualquier instante.<br><br>
 <b>Datos</b><br>
 Arrastre el rótulo de un dato a izquierda o derecha para cambiar su valor (con Mayúsculas, de diez en diez; con Ctrl, de décima
-en décima). La marca de color junto al rótulo es el estado del dato; la ayuda emergente dice de dónde sale. Un clic en el título
-de una sección la pliega.<br><br>
+en décima). La marca de color junto al rótulo es el estado del dato y su ayuda dice de dónde sale. Un clic en el título de una
+sección la pliega.<br><br>
 <b>Atajos</b><br>
-F5 calcular · Ctrl+1/2/3 vistas · Ctrl+O abrir · Ctrl+S guardar · Ctrl+E Excel · Ctrl+P PDF · Ctrl+Shift+C copiar el resumen ·
-Ctrl+D añadir a la comparación · Ctrl+K buscar un comando · Ctrl+F1 plegar la cinta · Ctrl+Shift+T tema · F1 esta guía."""
+Ctrl+1/2/3 horno simplificado, horno con cavidad 3D y olla · F2 vaciado · F3 análisis · F4 comparar · Espacio reproducir ·
+Inicio volver al principio · F5 calcular · Ctrl+D añadir a la comparación · Ctrl+O abrir · Ctrl+S guardar · Ctrl+E Excel ·
+Ctrl+P PDF · Ctrl+Shift+C copiar el resumen · F7 y F8 paneles · Ctrl+Shift+T tema."""
 
 
 _VENTANAS: list = []
@@ -477,24 +612,33 @@ def preparar(qapp, nombre_tema: str) -> str:
 
 def cambiar_tema(ventana: VentanaEstudio, nombre: str) -> VentanaEstudio:
     """Cierra la ventana y abre otra con el tema elegido, con los mismos escenarios, la misma vista y los paneles igual."""
-    guardados = {}
-    for clave in ("horno", "olla"):
+    guardados, comparados = {}, {c: list(p.comparados) for c, p in ventana.paginas.items()}
+    for clave in ventana.paginas:
         try:
             guardados[clave] = ventana.paginas[clave].escenario()
         except ValueError:
             guardados[clave] = None
-    estado, geometria, vista, plegada = ventana.saveState(), ventana.saveGeometry(), ventana._clave, ventana.cinta.plegada
+    ventana.actual().reproductor.detener()
+    estado, geometria, paneles = ventana.saveState(), ventana.saveGeometry(), ventana._paneles()
+    vista, hoja_activa, dibujos = ventana._clave, ventana._hoja, dict(ventana._dibujo)
     hoja = preparar(aplicacion_qt(), nombre)
     nueva = VentanaEstudio(nombre_tema=nombre)
     for clave, e in guardados.items():
+        if clave not in nueva.paginas:
+            nueva.elegir(clave)                       # la página con la cavidad 3D se arma al primer uso
+        pagina = nueva.paginas[clave]
         if e:
-            nueva.paginas[clave].poner_escenario(es.completar(e))
-            nueva.paginas[clave].calcular()
+            pagina.poner_escenario(e if clave == "horno3d" else es.completar(e))
+            pagina.calcular()
+        if comparados[clave]:
+            pagina.comparados = comparados[clave]
+            pagina._dibujar_comparacion()
     nueva.setStyleSheet(hoja)
     nueva.restoreGeometry(geometria)
     nueva.restoreState(estado)
-    nueva.cinta.plegar(plegada)
+    nueva._hoja, nueva._dibujo = hoja_activa, dibujos
     nueva.elegir(vista)
+    nueva._poner_paneles(paneles)
     nueva.show()
     _VENTANAS.append(nueva)
     ventana.close()
@@ -518,10 +662,13 @@ def probar_ventana(nombre_tema: str = "oscuro") -> int:
         for clave in ("horno", "horno3d", "olla"):
             v.elegir(clave)
             p = v.actual()
-            for i in range(p.pestanas.count()):
-                p.pestanas.setCurrentIndex(i)
-                qapp.processEvents()
+            for hoja, dibujos in HOJAS[clave].items():
+                v.ver_hoja(hoja)
+                for i in range(len(dibujos)):
+                    v.ver_dibujo(i)
+                    qapp.processEvents()
             v._anadir_a_comparacion()
+            v.ver_hoja("vaciado")
             with tempfile.TemporaryDirectory() as carpeta:
                 for ext in ("xlsx", "pdf", "csv"):
                     p.exportar_en(Path(carpeta) / f"{clave}.{ext}")

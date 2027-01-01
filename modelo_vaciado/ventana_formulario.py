@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFormLayout, QGridLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from .interfaz.widgets import boton, tarjeta
 
 # Lo que hace cada botón de la barra de las gráficas, en español (Matplotlib los trae en inglés).
-_BARRA = {"Home": "Vista inicial", "Back": "Vista anterior", "Forward": "Vista siguiente",
+_BARRA = {"Home": "Vista inicial",
           "Pan": "Desplazar (botón izquierdo) y ampliar un eje (botón derecho)", "Zoom": "Ampliar un rectángulo",
           "Save": "Guardar la gráfica como imagen"}
-_ICONOS = {"Home": "home", "Back": "back", "Forward": "forward", "Pan": "move", "Zoom": "zoom_to_rect", "Save": "filesave"}
+_ICONOS = {"Home": "home", "Pan": "move", "Zoom": "zoom_to_rect", "Save": "filesave"}
 
 
 def formulario(capa, titulo: str) -> QFormLayout:
@@ -65,7 +65,7 @@ def con_barra(lienzo) -> QWidget:
     barra = NavigationToolbar2QT(lienzo, caja, coordinates=True)
     for accion in barra.actions():
         texto = accion.text()
-        if texto in ("Subplots", "Customize"):
+        if texto in ("Subplots", "Customize", "Back", "Forward"):
             accion.setVisible(False)
         elif texto in _BARRA:
             accion.setToolTip(_BARRA[texto])
@@ -74,6 +74,44 @@ def con_barra(lienzo) -> QWidget:
     v.addWidget(barra)
     v.addWidget(lienzo, 1)
     return caja
+
+
+def nota_sin_comparar() -> QLabel:
+    """Lo que se lee en «Comparar» mientras no hay escenarios."""
+    nota = QLabel("Todavía no hay escenarios para comparar.\nCambie los datos y añada cada caso con «Añadir el escenario actual» (Ctrl+D).")
+    nota.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    nota.setProperty("clase", "tenue")
+    return nota
+
+
+def tabla_de_detalle(filas) -> str:
+    """Filas (rótulo, valor) en HTML, con la unidad junto al valor: «Carga inicial / final, mm» → «969 / 151 mm»."""
+    from .interfaz import tema
+
+    L = []
+    for rotulo, valor in filas:
+        if ", " in rotulo:
+            rotulo, unidad = rotulo.rsplit(", ", 1)
+            cifra, parte, resto = valor.partition(" (")
+            valor = f"{cifra} {'°' if unidad == 'grados' else unidad}{parte}{resto}"
+        L.append(f"<tr><td style='color:{tema.PALETA['TEXTO_2']}'>{rotulo}</td><td align='right' style='white-space:nowrap'>"
+                 f"<b>{valor}</b></td></tr>")
+    return "<table width='100%' cellspacing='0' cellpadding='2'>" + "".join(L) + "</table>"
+
+
+def rotulos_que_se_arrastran(panel: QWidget) -> None:
+    """Cambia los rótulos de los campos numéricos de ``panel`` por los que se arrastran (``EtiquetaArrastre``)."""
+    for f in panel.findChildren(QFormLayout):
+        for fila in range(f.rowCount()):
+            campo = f.itemAt(fila, QFormLayout.ItemRole.FieldRole)
+            rotulo = f.itemAt(fila, QFormLayout.ItemRole.LabelRole)
+            if campo is None or rotulo is None or not isinstance(campo.widget(), QDoubleSpinBox):
+                continue
+            viejo, completo = rotulo.widget(), campo.widget().toolTip()
+            f.removeItem(rotulo)
+            f.setWidget(fila, QFormLayout.ItemRole.LabelRole, EtiquetaArrastre(viejo.text(), campo.widget(), completo or viejo.text()))
+            viejo.hide()
+            viejo.deleteLater()
 
 
 def botonera(filas) -> QWidget:
